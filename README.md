@@ -6,6 +6,8 @@ GuardPay is a **payment security layer**. A bank or e-Wallet calls its risk API 
 
 > **ต้นแบบ ใช้ข้อมูลจำลอง.** Every person, account and amount is fake. Nothing here is connected to PromptPay, a real bank, DSI or any ministry. It does not show that it prevents gambling.
 
+Live demo: https://guardpay-virid.vercel.app/
+
 ## What is in here
 
 | path | what |
@@ -21,7 +23,7 @@ GuardPay is a **payment security layer**. A bank or e-Wallet calls its risk API 
 ## Run it
 
 1. Create a Supabase project. Apply the migrations in order: `supabase link` then `supabase db push`, or paste each file from `supabase/migrations/` into the SQL editor.
-2. Deploy the Edge Function: `supabase functions deploy score-transfer`. Optionally set `ALLOWED_ORIGINS` to your site URL with `supabase secrets set ALLOWED_ORIGINS=https://your-app.vercel.app`.
+2. Deploy the Edge Function: `supabase functions deploy score-transfer`. Optionally limit browser calls to your site with `supabase secrets set "ALLOWED_ORIGINS=https://your-app.vercel.app,http://localhost:5173"` (the second entry keeps `npm run dev` working).
 3. `cp .env.example .env` and fill in the values. Only `VITE_*` values reach the browser, and that is only the anon key. The service-role key is used by local scripts only. **Never commit `.env`.**
 4. `npm install`, `npm run seed:users`, then `npm run dev`.
 5. Deploy to Vercel: import the repo and set `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and `VITE_DEMO_PASSWORD` as environment variables.

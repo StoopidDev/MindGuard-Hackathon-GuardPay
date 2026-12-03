@@ -56,6 +56,7 @@ export function Dashboard() {
       <section className="card">
         <h2>การทดลองข้อความเตือน <span className="badge">จำลอง</span></h2>
         <p className="muted small">แต่ละรายการระดับกลาง/สูงได้ข้อความแบบ GuardPay (เหตุผล + อธิบายการพัก) หรือแบบทั่วไป (ประโยคเดียว) ตาม hash ของรหัสรายการ นับเฉพาะการเลือกครั้งแรก</p>
+        <div className="table-wrap">
         <table className="table">
           <thead><tr><th>แบบข้อความ</th><th>แสดง</th><th>ยกเลิก</th><th>ไว้ทีหลัง</th><th>ดำเนินต่อ</th><th>ยกเลิก + ไว้ทีหลัง</th></tr></thead>
           <tbody>
@@ -71,6 +72,7 @@ export function Dashboard() {
             })}
           </tbody>
         </table>
+        </div>
       </section>
 
       <section className="card">
