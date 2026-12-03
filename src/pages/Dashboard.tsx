@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { errorText, supabase, type Level, type Status } from '../lib/supabase'
-import { baht, demoTime, LEVEL_TEXT, STATUS_TEXT } from '../lib/format'
+import { baht, demoTime, LEVEL_TEXT, REASON_SHORT, STATUS_TEXT } from '../lib/format'
+import { LevelChart } from '../components/LevelChart'
+import type { ReasonCode } from '../risk/score'
 import { useClock } from '../lib/clock'
 
 interface Row {
@@ -54,6 +56,12 @@ export function Dashboard() {
       {ev && <p className="muted small">ชุดประเมิน: บัญชีปลายทางสังเคราะห์ {Number(ev.n).toLocaleString('th-TH')} บัญชี (scripts/eval.ts)</p>}
 
       <section className="card">
+        <h2>สัดส่วนระดับความเสี่ยง</h2>
+        <p className="muted small">จากรายการในเดโมทั้งหมด นับใหม่เมื่อกดรีเซ็ต</p>
+        <LevelChart counts={stats?.levels ?? {}} />
+      </section>
+
+      <section className="card">
         <h2>การทดลองข้อความเตือน <span className="badge">จำลอง</span></h2>
         <p className="muted small">แต่ละรายการระดับกลาง/สูงได้ข้อความแบบ GuardPay (เหตุผล + อธิบายการพัก) หรือแบบทั่วไป (ประโยคเดียว) ตาม hash ของรหัสรายการ นับเฉพาะการเลือกครั้งแรก</p>
         <div className="table-wrap">
@@ -89,7 +97,7 @@ export function Dashboard() {
                   <td className="num">{baht(r.amount)}</td>
                   <td>{r.age_band}</td>
                   <td className="num">{r.score}</td>
-                  <td className="small">{r.reason_codes.join(', ') || '—'}</td>
+                  <td className="small">{r.reason_codes.map((c) => REASON_SHORT[c as ReasonCode] ?? c).join(', ') || '—'}</td>
                   <td><span className={`badge lv-${r.level}`}>{LEVEL_TEXT[r.level]}</span></td>
                   <td>{STATUS_TEXT[r.status]}</td>
                   <td className="num">{r.score_latency_ms ?? '—'}</td>

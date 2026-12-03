@@ -1,4 +1,5 @@
 import type { Level, Status } from './supabase'
+import type { ReasonCode } from '../risk/score'
 
 export const baht = (satang: number) =>
   (Number(satang) / 100).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -31,6 +32,19 @@ export const STATUS_TEXT: Record<Status, string> = {
   cancelled: 'ยกเลิกแล้ว',
   expired: 'หมดเวลา คืนยอดแล้ว',
   blocked: 'ทำรายการไม่ได้',
+}
+
+/** Short labels for tables; the full sentences are REASON_TEXT in the risk rules. */
+export const REASON_SHORT: Record<ReasonCode, string> = {
+  youth_fan_in: 'เยาวชนหลายบัญชีโอนเข้า',
+  fast_outflow: 'โอนออกต่อเร็ว',
+  new_account: 'บัญชีเปิดใหม่',
+  round_night: 'ยอดกลมช่วงดึก',
+  many_senders: 'ผู้โอนจำนวนมาก',
+  official_list: 'อยู่ในรายชื่อทางการ',
+  own_account_exempt: 'ยกเว้น: บัญชีตัวเอง',
+  small_amount_exempt: 'ยกเว้น: ยอดต่ำกว่าเกณฑ์',
+  control_group: 'กลุ่มควบคุม 18+',
 }
 
 export const LEVEL_TEXT: Record<Level, string> = {

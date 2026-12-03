@@ -16,7 +16,11 @@ export function Login() {
     setBusy(k); setErr('')
     const { error } = await supabase.auth.signInWithPassword({ email: demoEmail(k), password: DEMO_PASSWORD })
     setBusy(null)
-    if (error) setErr('เข้าสู่ระบบไม่สำเร็จ ตรวจว่ารัน npm run seed:users แล้ว และตั้ง VITE_DEMO_PASSWORD ตรงกัน')
+    if (error) {
+      // Setup hint for developers only; visitors see the plain message.
+      console.error('demo login failed (check npm run seed:users and VITE_DEMO_PASSWORD):', error.message)
+      setErr('เข้าสู่ระบบไม่สำเร็จ ลองใหม่อีกครั้ง หรือแจ้งทีมผู้จัดเดโม')
+    }
   }
 
   return (

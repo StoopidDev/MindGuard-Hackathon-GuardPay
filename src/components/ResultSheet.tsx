@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Tx } from '../lib/supabase'
+import { Icon } from './Icon'
 import { baht, countdown, demoTime, STATUS_TEXT } from '../lib/format'
 import { REASON_TEXT, RULES, type ReasonCode } from '../risk/score'
 
@@ -80,7 +81,9 @@ export function ResultSheet({ tx, recipientName, now, onClose, onChoice, onConfi
   return (
     <dialog ref={ref} className={`sheet tone-${tone}`} onClose={onClose} aria-labelledby="sheet-title">
       <div className="sheet-head">
-        <span className="sheet-icon" aria-hidden>{tone === 'ok' ? '✓' : tone === 'blocked' ? '⛔' : tone === 'closed' ? '✕' : '⏸'}</span>
+        <span className="sheet-icon">
+          <Icon name={tone === 'ok' ? 'check' : tone === 'blocked' ? 'block' : tone === 'closed' ? 'close' : 'pause'} />
+        </span>
         <h2 id="sheet-title">{title}</h2>
       </div>
       <div className="sheet-meta">

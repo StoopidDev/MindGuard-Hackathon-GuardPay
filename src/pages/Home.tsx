@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { errorText, scoreTransfer, supabase, type Account, type Profile, type Recipient, type Tx } from '../lib/supabase'
 import { baht, countdown, demoTime, LEVEL_TEXT, parseBaht, STATUS_TEXT } from '../lib/format'
 import { useClock } from '../lib/clock'
 import { ResultSheet } from '../components/ResultSheet'
+import { Icon } from '../components/Icon'
 
 const PENDING = new Set(['held', 'awaiting_confirm', 'awaiting_reconfirm', 'awaiting_review'])
+const QUICK_AMOUNTS = [100, 500, 1000]
 
 export function Home({ profile }: { profile: Profile }) {
   const { now, version, bump } = useClock()
@@ -16,6 +18,10 @@ export function Home({ profile }: { profile: Profile }) {
   const [key, setKey] = useState(() => crypto.randomUUID())
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
+  const [toErr, setToErr] = useState('')
+  const [amountErr, setAmountErr] = useState('')
+  const amountRef = useRef<HTMLInputElement>(null)
+  const destRef = useRef<HTMLFieldSetElement>(null)
   const [sheetId, setSheetId] = useState<string | null>(null)
   const [acting, setActing] = useState<string | null>(null)
   const [actErr, setActErr] = useState('')
@@ -47,11 +53,19 @@ export function Home({ profile }: { profile: Profile }) {
 
   async function send(e: React.FormEvent) {
     e.preventDefault()
-    setErr('')
+    setErr(''); setToErr(''); setAmountErr('')
     const satang = parseBaht(amount)
-    if (!main || !to) return setErr('เลือกบัญชีปลายทาง')
-    if (satang === null) return setErr('ใส่จำนวนเงินเป็นบาท ทศนิยมไม่เกิน 2 ตำแหน่ง')
-    if (satang > main.available) return setErr('ยอดเงินคงเหลือไม่พอ')
+    if (!main) return setErr('ยังโหลดข้อมูลบัญชีไม่เสร็จ ลองใหม่อีกครั้ง')
+    if (!to) {
+      destRef.current?.querySelector('input')?.focus()
+      return setToErr('เลือกบัญชีปลายทาง')
+    }
+    const badAmount = satang === null ? 'ใส่จำนวนเงินเป็นบาท ทศนิยมไม่เกิน 2 ตำแหน่ง'
+      : satang > main.available ? 'ยอดเงินคงเหลือไม่พอ' : ''
+    if (satang === null || badAmount) {
+      amountRef.current?.focus()
+      return setAmountErr(badAmount)
+    }
     setBusy(true)
     try {
       const res = await scoreTransfer({
@@ -86,6 +100,19 @@ export function Home({ profile }: { profile: Profile }) {
   const waiting = txs.filter((t) => PENDING.has(t.status))
   const history = txs.filter((t) => !PENDING.has(t.status))
   const protectedUser = profile.age_band === '15-17'
+
+  function destination(a: { id: string; name: string; masked_no: string }) {
+    return (
+      <label key={a.id} className="dest-card">
+        <input type="radio" name="destination" value={a.id} checked={to === a.id}
+               onChange={() => { setTo(a.id); setToErr('') }} />
+        <span className="dest-text">
+          <span>{a.name}</span>
+          <span className="muted small">{a.masked_no}</span>
+        </span>
+      </label>
+    )
+  }
 
   function row(t: Tx) {
     const deadline = t.status === 'held' ? t.hold_until : t.decision_deadline
@@ -128,7 +155,7 @@ export function Home({ profile }: { profile: Profile }) {
           {own.map((a) => <span key={a.id}>{a.name}: ฿ {baht(a.available)}</span>)}
         </div>
         <div className={protectedUser ? 'pill on' : 'pill off'}>
-          <ShieldIcon on={protectedUser} />
+          <Icon name={protectedUser ? 'shieldOn' : 'shieldOff'} size={18} />
           <span>{protectedUser
             ? 'การป้องกัน GuardPay เปิดอยู่ (ช่วงอายุ 15-17 ปิดเองไม่ได้)'
             : 'กลุ่มควบคุม 18+: ไม่ผ่านการตรวจ GuardPay ยกเว้นปลายทางที่ติดรายชื่อทางการ'}</span>
@@ -145,25 +172,33 @@ export function Home({ profile }: { profile: Profile }) {
 
       <section className="card">
         <h2>โอนเงิน</h2>
-        <form onSubmit={send} className="form">
-          <label>
-            ไปยัง
-            <select value={to} onChange={(e) => setTo(e.target.value)} required>
-              <option value="">— เลือกบัญชีปลายทาง (จำลอง) —</option>
-              <optgroup label="บัญชีปลายทาง">
-                {recipients.map((r) => <option key={r.id} value={r.id}>{r.name} · {r.masked_no}</option>)}
-              </optgroup>
-              {own.length > 0 && (
-                <optgroup label="บัญชีของฉัน">
-                  {own.map((a) => <option key={a.id} value={a.id}>{a.name} · {a.masked_no}</option>)}
-                </optgroup>
-              )}
-            </select>
-          </label>
-          <label>
-            จำนวนเงิน (บาท)
-            <input inputMode="decimal" placeholder="เช่น 500" value={amount} onChange={(e) => setAmount(e.target.value)} required />
-          </label>
+        <form onSubmit={send} className="form" noValidate>
+          <fieldset className="dest" ref={destRef} aria-describedby={toErr ? 'to-error' : undefined}>
+            <legend>ไปยัง (บัญชีจำลอง)</legend>
+            <div className="dest-grid">{recipients.map(destination)}</div>
+            {own.length > 0 && (
+              <>
+                <span className="muted small">บัญชีของฉัน</span>
+                <div className="dest-grid">{own.map(destination)}</div>
+              </>
+            )}
+            {toErr && <p id="to-error" className="error" role="alert">{toErr}</p>}
+          </fieldset>
+          <div className="amount">
+            <label>
+              จำนวนเงิน (บาท)
+              <input ref={amountRef} inputMode="decimal" placeholder="เช่น 500" value={amount}
+                     aria-invalid={Boolean(amountErr)} aria-describedby={amountErr ? 'amount-error' : undefined}
+                     onChange={(e) => { setAmount(e.target.value); setAmountErr('') }} />
+            </label>
+            {amountErr && <p id="amount-error" className="error" role="alert">{amountErr}</p>}
+            <div className="row" role="group" aria-label="จำนวนเงินด่วน">
+              {QUICK_AMOUNTS.map((v) => (
+                <button key={v} type="button" className="btn small chip" aria-pressed={amount === String(v)}
+                        onClick={() => { setAmount(String(v)); setAmountErr('') }}>฿{v.toLocaleString('th-TH')}</button>
+              ))}
+            </div>
+          </div>
           <button className="btn primary" disabled={busy}>{busy ? 'กำลังตรวจสอบ…' : 'ตรวจสอบและโอน'}</button>
         </form>
         {err && <p className="error" role="alert">{err}</p>}
@@ -193,15 +228,5 @@ export function Home({ profile }: { profile: Profile }) {
                      }} />
       )}
     </div>
-  )
-}
-
-function ShieldIcon({ on }: { on: boolean }) {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2"
-         strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M12 3l7 3v5c0 4.6-3 8.2-7 10-4-1.8-7-5.4-7-10V6z" />
-      <path d={on ? 'M8.5 12l2.5 2.5 4.5-5' : 'M9 12h6'} />
-    </svg>
   )
 }

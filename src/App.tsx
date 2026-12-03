@@ -64,7 +64,7 @@ export default function App() {
       ) : !ready ? null : !session || !profile ? (
         <main className="container">
           <Login />
-          {session && !profile && <p className="muted center">กำลังโหลดโปรไฟล์… (ถ้าค้าง ให้รัน <code>npm run seed:users</code>)</p>}
+          {session && !profile && <p className="muted center">กำลังโหลดโปรไฟล์…</p>}
         </main>
       ) : (
         <>
