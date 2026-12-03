@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Tx } from '../lib/supabase'
 import { baht, countdown, demoTime, STATUS_TEXT } from '../lib/format'
 import { REASON_TEXT, RULES, type ReasonCode } from '../risk/score'
@@ -8,14 +8,27 @@ interface Props {
   recipientName: string
   now: number
   onClose: () => void
-  onChoice: (c: 'continue' | 'cancel' | 'delay') => void
-  onConfirm: () => void
+  /** Both return a Thai error message, or null on success. */
+  onChoice: (c: 'continue' | 'cancel' | 'delay') => Promise<string | null>
+  onConfirm: () => Promise<string | null>
 }
 
 const SHOWN = new Set(['youth_fan_in', 'fast_outflow', 'new_account', 'round_night', 'many_senders', 'official_list'])
 
 export function ResultSheet({ tx, recipientName, now, onClose, onChoice, onConfirm }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  // A ref as well as state: two clicks can arrive before the buttons re-render as disabled.
+  const inFlight = useRef(false)
+  async function run(action: () => Promise<string | null>) {
+    if (inFlight.current) return
+    inFlight.current = true
+    setBusy(true); setErr('')
+    setErr((await action()) ?? '')
+    setBusy(false)
+    inFlight.current = false
+  }
   useEffect(() => {
     const d = ref.current
     if (d && !d.open) d.showModal()
@@ -32,6 +45,13 @@ export function ResultSheet({ tx, recipientName, now, onClose, onChoice, onConfi
     tone = 'blocked'
     title = 'ทำรายการนี้ไม่ได้ ปลายทางถูกจำกัดการรับเงิน'
     body = <p>ไม่มีการส่งเงิน ยอดเงินของคุณไม่ถูกตัด หากคิดว่าผิดพลาด ติดต่อสายด่วน 1441</p>
+  } else if (tx.status === 'cancelled' || tx.status === 'expired') {
+    tone = 'closed'
+    title = STATUS_TEXT[tx.status]
+    body = <p>ไม่มีการส่งเงิน ยอดที่กันไว้กลับเข้าบัญชีของคุณแล้ว</p>
+  } else if (tx.status === 'completed' && tx.level !== 'low') {
+    title = STATUS_TEXT[tx.status]
+    body = <p>ส่งคำสั่งโอนแล้วหลังจากคุณยืนยันอีกครั้ง</p>
   } else if (tx.level === 'low') {
     title = tx.status === 'completed' ? 'โอนสำเร็จ' : STATUS_TEXT[tx.status]
     body = <p>ไม่พบสัญญาณที่ต้องพักรายการ ซึ่งไม่ได้แปลว่าปลายทางปลอดภัยแน่นอน</p>
@@ -60,7 +80,7 @@ export function ResultSheet({ tx, recipientName, now, onClose, onChoice, onConfi
   return (
     <dialog ref={ref} className={`sheet tone-${tone}`} onClose={onClose} aria-labelledby="sheet-title">
       <div className="sheet-head">
-        <span className="sheet-icon" aria-hidden>{tone === 'ok' ? '✓' : tone === 'blocked' ? '⛔' : '⏸'}</span>
+        <span className="sheet-icon" aria-hidden>{tone === 'ok' ? '✓' : tone === 'blocked' ? '⛔' : tone === 'closed' ? '✕' : '⏸'}</span>
         <h2 id="sheet-title">{title}</h2>
       </div>
       <div className="sheet-meta">
@@ -76,18 +96,26 @@ export function ResultSheet({ tx, recipientName, now, onClose, onChoice, onConfi
           <span className="muted small">สิ้นสุด {demoTime(deadline)} (เวลาจำลอง)</span>
         </div>
       )}
-      <div className="sheet-actions">
-        {tx.status === 'awaiting_reconfirm' && <button className="btn primary" onClick={onConfirm}>ยืนยันโอนอีกครั้ง</button>}
-        {pending ? (
-          <>
-            <button className="btn danger" onClick={() => onChoice('cancel')}>ยกเลิกรายการ</button>
-            <button className="btn ghost" onClick={() => onChoice('delay')}>ไว้ทีหลัง</button>
-            <button className="btn ghost" onClick={() => onChoice('continue')}>รับทราบ ดำเนินต่อ</button>
-          </>
-        ) : (
+      {err && <p className="error" role="alert">{err}</p>}
+      {pending ? (
+        <div className="sheet-actions stacked" aria-busy={busy}>
+          <button className="btn danger solid" disabled={busy} onClick={() => run(() => onChoice('cancel'))}>ยกเลิกรายการ</button>
+          {tx.status === 'awaiting_reconfirm' && (
+            <button className="btn" disabled={busy} onClick={() => run(onConfirm)}>ยืนยันโอนอีกครั้ง</button>
+          )}
+          <div className="sheet-secondary">
+            <button className="btn ghost" disabled={busy} onClick={() => run(() => onChoice('delay'))}>ปิดไว้ก่อน ตัดสินใจทีหลัง</button>
+            {tx.status !== 'awaiting_reconfirm' && (
+              <button className="btn ghost" disabled={busy} onClick={() => run(() => onChoice('continue'))}>รับทราบ รอตามขั้นตอน</button>
+            )}
+          </div>
+          {busy && <span className="small muted center" role="status">กำลังดำเนินการ…</span>}
+        </div>
+      ) : (
+        <div className="sheet-actions">
           <button className="btn primary" onClick={() => ref.current?.close()}>ปิด</button>
-        )}
-      </div>
+        </div>
+      )}
     </dialog>
   )
 }

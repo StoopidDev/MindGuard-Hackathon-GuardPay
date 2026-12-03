@@ -17,6 +17,8 @@ export function Home({ profile }: { profile: Profile }) {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [sheetId, setSheetId] = useState<string | null>(null)
+  const [acting, setActing] = useState<string | null>(null)
+  const [actErr, setActErr] = useState('')
 
   const load = useCallback(async () => {
     await supabase.rpc('process_due_transactions')
@@ -66,14 +68,55 @@ export function Home({ profile }: { profile: Profile }) {
     }
   }
 
-  async function act(fn: string, args: Record<string, unknown>) {
-    setErr('')
+  async function call(fn: string, args: Record<string, unknown>): Promise<string | null> {
     const { error } = await supabase.rpc(fn, args)
-    if (error) setErr(errorText(error.message))
     bump()
+    return error ? errorText(error.message) : null
+  }
+
+  // Buttons in the lists; the result sheet shows its own errors.
+  async function act(fn: string, tx: Tx) {
+    if (acting) return
+    setActing(tx.id); setActErr('')
+    setActErr((await call(fn, { p_tx: tx.id })) ?? '')
+    setActing(null)
   }
 
   const sheetTx = txs.find((t) => t.id === sheetId) ?? null
+  const waiting = txs.filter((t) => PENDING.has(t.status))
+  const history = txs.filter((t) => !PENDING.has(t.status))
+  const protectedUser = profile.age_band === '15-17'
+
+  function row(t: Tx) {
+    const deadline = t.status === 'held' ? t.hold_until : t.decision_deadline
+    return (
+      <li key={t.id} className="tx">
+        <div className="tx-main">
+          <button className="linklike" onClick={() => setSheetId(t.id)}>{nameOf(t.recipient_account_id)}</button>
+          <span className="muted small">{demoTime(t.demo_created_at)}</span>
+        </div>
+        <div className="tx-amount">฿ {baht(t.amount)}</div>
+        <div className="tx-status">
+          <span className={`badge lv-${t.level}`}>{LEVEL_TEXT[t.level]}</span>
+          <span className={`badge st-${t.status}`}>{STATUS_TEXT[t.status]}</span>
+          {PENDING.has(t.status) && deadline && (
+            <strong className="small tx-left">
+              {t.status === 'held' ? 'ครบช่วงทบทวนใน ' : 'เหลือเวลา '}{countdown(new Date(deadline).getTime() - now)}
+            </strong>
+          )}
+        </div>
+        {PENDING.has(t.status) && (
+          <div className="tx-actions">
+            {t.status === 'awaiting_reconfirm' && (
+              <button className="btn small primary" disabled={acting !== null} onClick={() => act('confirm_transfer', t)}>ยืนยันโอน</button>
+            )}
+            <button className="btn small ghost" onClick={() => setSheetId(t.id)}>ดูรายละเอียด</button>
+            <button className="btn small danger" disabled={acting !== null} onClick={() => act('cancel_transfer', t)}>ยกเลิก</button>
+          </div>
+        )}
+      </li>
+    )
+  }
 
   return (
     <div className="stack">
@@ -84,10 +127,21 @@ export function Home({ profile }: { profile: Profile }) {
           <span>ยอดที่ธนาคารกันไว้ (ยังไม่ส่ง): <strong>฿ {main ? baht(main.held) : '—'}</strong></span>
           {own.map((a) => <span key={a.id}>{a.name}: ฿ {baht(a.available)}</span>)}
         </div>
-        {profile.age_band === '15-17'
-          ? <div className="pill on">การป้องกัน GuardPay เปิดอยู่ (ช่วงอายุ 15-17 ปิดเองไม่ได้)</div>
-          : <div className="pill off">กลุ่มควบคุม 18+: ไม่ผ่านการตรวจ GuardPay ยกเว้นปลายทางที่ติดรายชื่อทางการ</div>}
+        <div className={protectedUser ? 'pill on' : 'pill off'}>
+          <ShieldIcon on={protectedUser} />
+          <span>{protectedUser
+            ? 'การป้องกัน GuardPay เปิดอยู่ (ช่วงอายุ 15-17 ปิดเองไม่ได้)'
+            : 'กลุ่มควบคุม 18+: ไม่ผ่านการตรวจ GuardPay ยกเว้นปลายทางที่ติดรายชื่อทางการ'}</span>
+        </div>
       </section>
+
+      {actErr && <p className="error" role="alert">{actErr}</p>}
+      {waiting.length > 0 && (
+        <section className="card waiting">
+          <h2>รอดำเนินการ <span className="muted small">({waiting.length}) · เงินยังไม่ถูกส่ง</span></h2>
+          <ul className="txlist">{waiting.map(row)}</ul>
+        </section>
+      )}
 
       <section className="card">
         <h2>โอนเงิน</h2>
@@ -116,52 +170,38 @@ export function Home({ profile }: { profile: Profile }) {
       </section>
 
       <section className="card">
-        <h2>รายการของฉัน</h2>
-        {txs.length === 0 ? <p className="muted">ยังไม่มีรายการ</p> : (
-          <ul className="txlist">
-            {txs.map((t) => {
-              const deadline = t.status === 'held' ? t.hold_until : t.decision_deadline
-              return (
-                <li key={t.id} className="tx">
-                  <div className="tx-main">
-                    <button className="linklike" onClick={() => setSheetId(t.id)}>{nameOf(t.recipient_account_id)}</button>
-                    <span className="muted small">{demoTime(t.demo_created_at)}</span>
-                  </div>
-                  <div className="tx-amount">฿ {baht(t.amount)}</div>
-                  <div className="tx-status">
-                    <span className={`badge lv-${t.level}`}>{LEVEL_TEXT[t.level]}</span>
-                    <span className={`badge st-${t.status}`}>{STATUS_TEXT[t.status]}</span>
-                    {PENDING.has(t.status) && deadline && (
-                      <span className="small muted">
-                        {t.status === 'held' ? 'ครบช่วงทบทวนใน ' : 'เหลือเวลา '}{countdown(new Date(deadline).getTime() - now)}
-                      </span>
-                    )}
-                  </div>
-                  <div className="tx-actions">
-                    {t.status === 'awaiting_reconfirm' && (
-                      <button className="btn small primary" onClick={() => act('confirm_transfer', { p_tx: t.id })}>ยืนยันโอน</button>
-                    )}
-                    {PENDING.has(t.status) && (
-                      <button className="btn small ghost" onClick={() => act('cancel_transfer', { p_tx: t.id })}>ยกเลิก</button>
-                    )}
-                  </div>
-                </li>
-              )
-            })}
-          </ul>
-        )}
+        <h2>ประวัติรายการ</h2>
+        {history.length === 0
+          ? <p className="muted">ยังไม่มีรายการ</p>
+          : <ul className="txlist">{history.map(row)}</ul>}
       </section>
 
       {sheetTx && (
         <ResultSheet tx={sheetTx} recipientName={nameOf(sheetTx.recipient_account_id)} now={now}
                      onClose={() => setSheetId(null)}
                      onChoice={async (choice) => {
-                       if (sheetTx.warning_variant) await act('log_choice', { p_tx: sheetTx.id, p_choice: choice })
-                       else if (choice === 'cancel') await act('cancel_transfer', { p_tx: sheetTx.id })
-                       if (choice !== 'cancel') setSheetId(null)
+                       let error: string | null = null
+                       if (sheetTx.warning_variant) error = await call('log_choice', { p_tx: sheetTx.id, p_choice: choice })
+                       else if (choice === 'cancel') error = await call('cancel_transfer', { p_tx: sheetTx.id })
+                       if (!error && choice !== 'cancel') setSheetId(null)
+                       return error
                      }}
-                     onConfirm={() => act('confirm_transfer', { p_tx: sheetTx.id })} />
+                     onConfirm={async () => {
+                       // Confirming is the "continue" choice of the warning experiment (first choice only counts).
+                       if (sheetTx.warning_variant) await call('log_choice', { p_tx: sheetTx.id, p_choice: 'continue' })
+                       return call('confirm_transfer', { p_tx: sheetTx.id })
+                     }} />
       )}
     </div>
+  )
+}
+
+function ShieldIcon({ on }: { on: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2"
+         strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M12 3l7 3v5c0 4.6-3 8.2-7 10-4-1.8-7-5.4-7-10V6z" />
+      <path d={on ? 'M8.5 12l2.5 2.5 4.5-5' : 'M9 12h6'} />
+    </svg>
   )
 }
