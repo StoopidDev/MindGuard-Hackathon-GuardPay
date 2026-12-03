@@ -1,0 +1,113 @@
+import { useCallback, useEffect, useState } from 'react'
+import { errorText, supabase, type Level, type Status } from '../lib/supabase'
+import { baht, demoTime, LEVEL_TEXT, STATUS_TEXT } from '../lib/format'
+import { useClock } from '../lib/clock'
+
+interface Row {
+  id: string; recipient_masked: string; amount: number; age_band: string; score: number; reason_codes: string[]
+  level: Level; status: Status; score_latency_ms: number | null; warning_variant: string | null; demo_created_at: string
+}
+interface Exp { variant: string; shown: number; cancel: number; delay: number; continue: number }
+interface Stats { latency: { n: number; p50: number | null; p95: number | null }; levels: Record<string, number>; experiment: Exp[] }
+interface Eval { n: number; precision: number; recall: number; false_positive_rate: number; at?: string; generated_at?: string }
+
+const pct = (x: number) => `${(x * 100).toFixed(1)}%`
+
+export function Dashboard() {
+  const { version } = useClock()
+  const [rows, setRows] = useState<Row[]>([])
+  const [stats, setStats] = useState<Stats | null>(null)
+  const [ev, setEv] = useState<Eval | null>(null)
+  const [err, setErr] = useState('')
+
+  const load = useCallback(async () => {
+    const [t, s, e] = await Promise.all([
+      supabase.rpc('dashboard_transactions'),
+      supabase.rpc('dashboard_stats'),
+      supabase.from('eval_runs').select('*').order('at', { ascending: false }).limit(1),
+    ])
+    if (t.error) setErr(errorText(t.error.message))
+    setRows((t.data ?? []) as Row[])
+    setStats(s.data as Stats)
+    if (e.data && e.data.length) setEv(e.data[0] as Eval)
+    else {
+      // Fallback: the summary written by `npm run eval` and shipped with the build.
+      const r = await fetch('/eval-summary.json').catch(() => null)
+      if (r?.ok) setEv(await r.json())
+    }
+  }, [])
+  useEffect(() => { void load() }, [load, version])
+
+  return (
+    <div className="stack">
+      <p className="notice">
+        ผลทั้งหมดในหน้านี้วัดกติกากับ<strong>ข้อมูลที่ทีมสร้างขึ้นเอง</strong> ไม่ได้แสดงความแม่นยำในโลกจริง และไม่ได้แสดงว่าการพนันลดลง
+      </p>
+
+      <section className="metrics">
+        <Metric label="Precision" value={ev ? pct(Number(ev.precision)) : '—'} hint="ในรายการที่ระบบพัก มีกี่ % ที่เสี่ยงจริง (ข้อมูลสังเคราะห์)" />
+        <Metric label="Recall" value={ev ? pct(Number(ev.recall)) : '—'} hint="บัญชีเสี่ยงที่ระบบจับได้ (ข้อมูลสังเคราะห์)" />
+        <Metric label="False positive rate" value={ev ? pct(Number(ev.false_positive_rate)) : '—'} hint="บัญชีสุจริตที่ถูกพักผิด" />
+        <Metric label="Latency p50 / p95" value={stats?.latency?.n ? `${Math.round(stats.latency.p50 ?? 0)} / ${Math.round(stats.latency.p95 ?? 0)} ms` : '—'}
+                hint={`จาก ${stats?.latency?.n ?? 0} คำขอ score-transfer`} />
+      </section>
+      {ev && <p className="muted small">ชุดประเมิน: บัญชีปลายทางสังเคราะห์ {Number(ev.n).toLocaleString('th-TH')} บัญชี (scripts/eval.ts)</p>}
+
+      <section className="card">
+        <h2>การทดลองข้อความเตือน <span className="badge">จำลอง</span></h2>
+        <p className="muted small">แต่ละรายการระดับกลาง/สูงได้ข้อความแบบ GuardPay (เหตุผล + อธิบายการพัก) หรือแบบทั่วไป (ประโยคเดียว) ตาม hash ของรหัสรายการ นับเฉพาะการเลือกครั้งแรก</p>
+        <table className="table">
+          <thead><tr><th>แบบข้อความ</th><th>แสดง</th><th>ยกเลิก</th><th>ไว้ทีหลัง</th><th>ดำเนินต่อ</th><th>ยกเลิก + ไว้ทีหลัง</th></tr></thead>
+          <tbody>
+            {(stats?.experiment ?? []).map((x) => {
+              const n = Number(x.shown)
+              return (
+                <tr key={x.variant}>
+                  <td>{x.variant === 'guardpay' ? 'GuardPay (มีเหตุผล)' : 'ทั่วไป'}</td>
+                  <td>{n}</td><td>{x.cancel}</td><td>{x.delay}</td><td>{x.continue}</td>
+                  <td>{n ? pct((Number(x.cancel) + Number(x.delay)) / n) : '—'}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </section>
+
+      <section className="card">
+        <h2>รายการที่ให้คะแนนแล้ว</h2>
+        {err && <p className="error">{err}</p>}
+        <div className="table-wrap">
+          <table className="table">
+            <thead><tr><th>เวลา (จำลอง)</th><th>ปลายทาง</th><th>ยอด</th><th>อายุ</th><th>คะแนน</th><th>สัญญาณ</th><th>ระดับ</th><th>สถานะ</th><th>ms</th></tr></thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id}>
+                  <td>{demoTime(r.demo_created_at)}</td>
+                  <td><code>{r.recipient_masked}</code></td>
+                  <td className="num">{baht(r.amount)}</td>
+                  <td>{r.age_band}</td>
+                  <td className="num">{r.score}</td>
+                  <td className="small">{r.reason_codes.join(', ') || '—'}</td>
+                  <td><span className={`badge lv-${r.level}`}>{LEVEL_TEXT[r.level]}</span></td>
+                  <td>{STATUS_TEXT[r.status]}</td>
+                  <td className="num">{r.score_latency_ms ?? '—'}</td>
+                </tr>
+              ))}
+              {rows.length === 0 && <tr><td colSpan={9} className="muted">ยังไม่มีรายการ</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  )
+}
+
+function Metric({ label, value, hint }: { label: string; value: string; hint: string }) {
+  return (
+    <div className="metric">
+      <span className="muted small">{label}</span>
+      <strong>{value}</strong>
+      <span className="muted small">{hint}</span>
+    </div>
+  )
+}

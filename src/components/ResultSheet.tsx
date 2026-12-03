@@ -1,0 +1,93 @@
+import { useEffect, useRef } from 'react'
+import type { Tx } from '../lib/supabase'
+import { baht, countdown, demoTime, STATUS_TEXT } from '../lib/format'
+import { REASON_TEXT, RULES, type ReasonCode } from '../risk/score'
+
+interface Props {
+  tx: Tx
+  recipientName: string
+  now: number
+  onClose: () => void
+  onChoice: (c: 'continue' | 'cancel' | 'delay') => void
+  onConfirm: () => void
+}
+
+const SHOWN = new Set(['youth_fan_in', 'fast_outflow', 'new_account', 'round_night', 'many_senders', 'official_list'])
+
+export function ResultSheet({ tx, recipientName, now, onClose, onChoice, onConfirm }: Props) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const d = ref.current
+    if (d && !d.open) d.showModal()
+  }, [])
+
+  const reasons = tx.level === 'low' ? [] : tx.reason_codes.filter((r) => SHOWN.has(r)) as ReasonCode[]
+  const pending = ['held', 'awaiting_reconfirm', 'awaiting_review', 'awaiting_confirm'].includes(tx.status)
+  const deadline = tx.status === 'held' ? tx.hold_until : tx.decision_deadline
+  const left = deadline ? new Date(deadline).getTime() - now : 0
+  const guardpay = tx.warning_variant === 'guardpay'
+
+  let tone = 'ok', title = '', body: React.ReactNode = null
+  if (tx.status === 'blocked') {
+    tone = 'blocked'
+    title = 'ทำรายการนี้ไม่ได้ ปลายทางถูกจำกัดการรับเงิน'
+    body = <p>ไม่มีการส่งเงิน ยอดเงินของคุณไม่ถูกตัด หากคิดว่าผิดพลาด ติดต่อสายด่วน 1441</p>
+  } else if (tx.level === 'low') {
+    title = tx.status === 'completed' ? 'โอนสำเร็จ' : STATUS_TEXT[tx.status]
+    body = <p>ไม่พบสัญญาณที่ต้องพักรายการ ซึ่งไม่ได้แปลว่าปลายทางปลอดภัยแน่นอน</p>
+  } else if (guardpay) {
+    tone = tx.level === 'high' ? 'high' : 'medium'
+    title = 'พักรายการเพื่อตรวจสอบ'
+    body = (
+      <>
+        <p>เราพบสัญญาณความเสี่ยงที่บัญชีปลายทาง ({reasons.length} ข้อ):</p>
+        <ul className="reasons">{reasons.map((r) => <li key={r}>{REASON_TEXT[r]}</li>)}</ul>
+        {tx.level === 'medium' ? (
+          <p>ธนาคาร<strong>ยังไม่ส่งคำสั่งโอน</strong> เงินยังอยู่ในบัญชีของคุณ ระบบกันยอดไว้ {RULES.holdMinutes} นาทีเพื่อให้มีเวลาทบทวน
+             จากนั้นต้องกดยืนยันอีกครั้งภายใน {RULES.reconfirmMinutes / 60} ชม. ไม่ยืนยัน = ยกเลิกและคืนยอด คุณยกเลิกได้ตลอด แต่เร่งเวลาไม่ได้</p>
+        ) : (
+          <p>รายการนี้ส่งให้เจ้าหน้าที่ธนาคารตรวจ (เจ้าหน้าที่เห็นเฉพาะเลขบัญชีปลายทางแบบปิดบัง ยอด ช่วงอายุ และเหตุผล ไม่มีการแจ้งผู้ปกครองหรือโรงเรียน)
+             ถ้าไม่มีการตัดสินภายใน 24 ชม. รายการจะยกเลิกและคืนยอดอัตโนมัติ คุณยกเลิกเองได้ตลอด</p>
+        )}
+      </>
+    )
+  } else {
+    tone = tx.level === 'high' ? 'high' : 'medium'
+    title = 'รายการนี้อาจมีความเสี่ยง โปรดตรวจสอบก่อนโอน'
+    body = <p className="muted small">ระบบพักรายการไว้จนถึงเวลาที่แสดง</p>
+  }
+
+  return (
+    <dialog ref={ref} className={`sheet tone-${tone}`} onClose={onClose} aria-labelledby="sheet-title">
+      <div className="sheet-head">
+        <span className="sheet-icon" aria-hidden>{tone === 'ok' ? '✓' : tone === 'blocked' ? '⛔' : '⏸'}</span>
+        <h2 id="sheet-title">{title}</h2>
+      </div>
+      <div className="sheet-meta">
+        <span>{recipientName}</span>
+        <strong>฿ {baht(tx.amount)}</strong>
+        <span className="muted small">{demoTime(tx.demo_created_at)} · สถานะ: {STATUS_TEXT[tx.status]}</span>
+      </div>
+      {body}
+      {pending && deadline && (
+        <div className="countdown" aria-live="polite">
+          <span>{tx.status === 'held' ? 'ครบช่วงทบทวนใน' : tx.status === 'awaiting_review' ? 'เจ้าหน้าที่ต้องตัดสินภายใน' : 'ยืนยันได้อีก'}</span>
+          <strong>{countdown(left)}</strong>
+          <span className="muted small">สิ้นสุด {demoTime(deadline)} (เวลาจำลอง)</span>
+        </div>
+      )}
+      <div className="sheet-actions">
+        {tx.status === 'awaiting_reconfirm' && <button className="btn primary" onClick={onConfirm}>ยืนยันโอนอีกครั้ง</button>}
+        {pending ? (
+          <>
+            <button className="btn danger" onClick={() => onChoice('cancel')}>ยกเลิกรายการ</button>
+            <button className="btn ghost" onClick={() => onChoice('delay')}>ไว้ทีหลัง</button>
+            <button className="btn ghost" onClick={() => onChoice('continue')}>รับทราบ ดำเนินต่อ</button>
+          </>
+        ) : (
+          <button className="btn primary" onClick={() => ref.current?.close()}>ปิด</button>
+        )}
+      </div>
+    </dialog>
+  )
+}

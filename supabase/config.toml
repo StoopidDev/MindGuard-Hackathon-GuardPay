@@ -1,0 +1,4 @@
+project_id = "guardpay"
+
+[functions.score-transfer]
+verify_jwt = true

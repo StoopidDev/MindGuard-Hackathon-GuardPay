@@ -1,0 +1,53 @@
+{
+  "generated_at": "2026-12-03T15:54:01.263Z",
+  "n": 2000,
+  "seed": 42,
+  "precision": 0.701,
+  "recall": 0.872,
+  "false_positive_rate": 0.127,
+  "confusion": {
+    "tp": 443,
+    "fp": 189,
+    "tn": 1303,
+    "fn": 65
+  },
+  "by_level": {
+    "low": 1368,
+    "medium": 256,
+    "high": 376,
+    "blocked": 0
+  },
+  "flagged_share_by_kind": {
+    "legit_typical": {
+      "n": 1091,
+      "flagged": 0,
+      "rate": 0
+    },
+    "risky_subtle": {
+      "n": 156,
+      "flagged": 93,
+      "rate": 0.596
+    },
+    "risky_mule": {
+      "n": 352,
+      "flagged": 350,
+      "rate": 0.994
+    },
+    "legit_new_shop": {
+      "n": 159,
+      "flagged": 78,
+      "rate": 0.491
+    },
+    "legit_night_friend": {
+      "n": 139,
+      "flagged": 8,
+      "rate": 0.058
+    },
+    "legit_popular": {
+      "n": 103,
+      "flagged": 103,
+      "rate": 1
+    }
+  },
+  "note": "วัดกติกากับข้อมูลที่ทีมสร้างเอง ไม่ได้แสดงความแม่นยำในโลกจริงหรือการลดการพนัน"
+}
