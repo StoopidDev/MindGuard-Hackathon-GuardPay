@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "eval": "tsx scripts/eval.ts",
-    "seed:users": "tsx scripts/create-demo-users.ts"
+    "seed:users": "tsx scripts/create-demo-users.ts",
+    "smoke": "tsx scripts/smoke.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

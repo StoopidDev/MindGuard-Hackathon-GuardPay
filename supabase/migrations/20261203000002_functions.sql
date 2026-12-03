@@ -332,8 +332,8 @@ create or replace function public.demo_reset() returns jsonb
 language plpgsql security definer set search_path = public as $$
 begin
   if auth.uid() is null then raise exception 'forbidden'; end if;
-  delete from public.transactions;   -- experiment_events cascade; audit_log is kept (append-only)
-  update public.accounts set available = initial_available, held = 0;
+  delete from public.transactions where true;   -- experiment_events cascade; audit_log is kept (append-only)
+  update public.accounts set available = initial_available, held = 0 where true;
   update public.demo_clock set offset_seconds = 0 where id = 1;
   perform public.audit(auth.uid(), null, 'demo_reset', '{}');
   return jsonb_build_object('demo_now', public.demo_now());

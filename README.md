@@ -27,7 +27,8 @@ GuardPay is a **payment security layer**. A bank or e-Wallet calls its risk API 
 5. Deploy to Vercel: import the repo and set `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and `VITE_DEMO_PASSWORD` as environment variables.
 
 ```bash
-npm test          # 41 tests: rules, validation, money, RLS
+npm test          # 43 tests: rules, validation, money, RLS
+npm run smoke     # end-to-end checks against your Supabase project (resets demo data)
 npm run eval      # synthetic metrics -> public/eval-summary.json (+ eval_runs row if service key set)
 npm run build
 ```

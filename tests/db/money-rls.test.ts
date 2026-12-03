@@ -89,6 +89,12 @@ describe('money', () => {
 })
 
 describe('RLS / security', () => {
+  it('service role has the table access the server side needs', async () => {
+    await expect(as(db, 'service_role', null, 'select age_band, role from public.profiles')).resolves.toHaveLength(4)
+    await expect(as(db, 'service_role', null,
+      'insert into public.eval_runs(n, precision, recall, false_positive_rate) values (1, 1, 1, 0)')).resolves.toBeDefined()
+  })
+
   it('user A cannot read user B accounts or transactions', async () => {
     const a17 = await mainAccount(db, USERS.u17)
     await apply(db, USERS.u17, a17, R.friend, 1000, 'key-00000011', 'low')
@@ -138,6 +144,15 @@ describe('RLS / security', () => {
       [USERS.u15, a15, R.high])).rejects.toThrow(/permission denied/)
     await expect(as(db, 'authenticated', USERS.u15, 'select public.recipient_context($1,$2,$3)', [USERS.u15, a15, R.high]))
       .rejects.toThrow(/permission denied/)
+  })
+
+  it('a self-signed-up user (no profile) cannot use demo controls', async () => {
+    const stranger = '00000000-0000-4000-8000-0000000000ff'
+    await db.query('insert into auth.users(id) values ($1)', [stranger])
+    await expect(as(db, 'authenticated', stranger, 'select public.demo_reset()')).rejects.toThrow(/forbidden/)
+    await expect(as(db, 'authenticated', stranger, 'select public.demo_advance(60)')).rejects.toThrow(/forbidden/)
+    expect(await as(db, 'authenticated', stranger, 'select * from public.list_recipients()')).toHaveLength(0)
+    expect(await as(db, 'authenticated', stranger, 'select * from public.accounts')).toHaveLength(0)
   })
 
   it('anon key without login reads nothing', async () => {

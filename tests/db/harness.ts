@@ -37,10 +37,6 @@ export async function makeDb() {
   for (const f of readdirSync(MIGRATIONS).filter((f) => f.endsWith('.sql')).sort()) {
     await db.exec(readFileSync(join(MIGRATIONS, f), 'utf8'))
   }
-  // Supabase default: service_role has table privileges (and bypasses RLS).
-  await db.exec(`grant select, insert, update, delete on all tables in schema public to service_role;
-                 grant usage on all sequences in schema public to service_role;
-                 revoke update, delete, truncate on public.audit_log from service_role;`)
   for (const [key, id] of Object.entries(USERS)) {
     await db.query('insert into auth.users(id) values ($1)', [id])
     await db.query('select public.demo_attach_user($1, $2)', [id, key])
