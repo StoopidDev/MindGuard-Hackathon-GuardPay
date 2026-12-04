@@ -99,9 +99,10 @@ export function ResultSheet({ tx, recipientName, now, onClose, onChoice, onConfi
           <span className="muted small">สิ้นสุด {demoTime(deadline)} (เวลาจำลอง)</span>
         </div>
       )}
-      {err && <p className="error" role="alert">{err}</p>}
       {pending ? (
         <div className="sheet-actions stacked" aria-busy={busy}>
+          {/* Inside the pinned block so a failed action is never hidden behind the buttons. */}
+          {err && <p className="error" role="alert">{err}</p>}
           <button className="btn danger solid" disabled={busy} onClick={() => run(() => onChoice('cancel'))}>ยกเลิกรายการ</button>
           {tx.status === 'awaiting_reconfirm' && (
             <button className="btn" disabled={busy} onClick={() => run(onConfirm)}>ยืนยันโอนอีกครั้ง</button>

@@ -223,7 +223,13 @@ input[aria-invalid='true'] { border-color: var(--high); }
 }
 .countdown strong { font-size: 1.6rem; color: var(--brand-text); font-variant-numeric: tabular-nums; }
 .sheet-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 8px; }
-.sheet-actions.stacked { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 12px; }
+/* Pinned to the bottom of the scrolling sheet: the negative offsets cancel the sheet padding of 24px. */
+.sheet-actions.stacked {
+  display: grid; grid-template-columns: minmax(0, 1fr); position: sticky; bottom: -24px; z-index: 1;
+  margin: 12px -24px -24px; padding: 12px 24px 16px; background: var(--surface); border-top: 1px solid var(--border);
+}
+.sheet-actions.stacked .error { margin: 0; }
+@media (max-height: 520px) { .sheet-actions.stacked { position: static; } }
 .sheet-secondary { display: flex; flex-wrap: wrap; gap: 8px; }
 .sheet-secondary .btn { flex: 1 1 180px; }
 .btn.danger.solid { background: #b91c1c; color: #fff; min-height: 48px; }
