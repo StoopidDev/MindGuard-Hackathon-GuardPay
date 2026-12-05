@@ -16,7 +16,10 @@ Live demo: https://guardpay-virid.vercel.app/
 | `supabase/functions/_shared/score.ts` | **the risk rules (single source of truth)**, re-exported as `src/risk/score.ts` |
 | `supabase/functions/score-transfer/` | the Risk API Edge Function ([docs/API.md](docs/API.md)) |
 | `src/` | simulated bank app (React + Vite): demo login, transfer, result sheets, reviewer queue, dashboard, limits page |
-| `scripts/eval.ts` | synthetic evaluation: precision, recall, false positive rate |
+| `scripts/eval.ts` | synthetic evaluation of the rules: precision, recall, false positive rate |
+| `scripts/ml/` | AI prototype: synthetic data (`generate.ts`), logistic regression (`train.ts`), rules vs AI (`evaluate.ts`). See [docs/DATA.md](docs/DATA.md), [docs/MODEL_CARD.md](docs/MODEL_CARD.md) |
+| `supabase/functions/_shared/model.ts` | AI inference (pure TS) + `model.json`; runs in **shadow mode** only, results in `ai_scores`, reviewers only |
+| `src/scam/` + `scripts/typhoon/` | invitation-message checker: rules in the browser; Typhoon only on fictional samples, shown only after a team member approves |
 | `scripts/create-demo-users.ts` | creates the 4 demo logins |
 | `tests/` | Vitest: rule scenarios, input validation, money + RLS tests on an in-process Postgres (PGlite) |
 
@@ -29,10 +32,12 @@ Live demo: https://guardpay-virid.vercel.app/
 5. Deploy to Vercel: import the repo and set `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and `VITE_DEMO_PASSWORD` as environment variables.
 
 ```bash
-npm test          # 43 tests: rules, validation, money, RLS
+npm test          # rules, validation, money, RLS, AI shadow mode, message checker
 npm run smoke     # end-to-end checks against your Supabase project (resets demo data)
 npm run eval      # synthetic metrics -> public/eval-summary.json (+ eval_runs row if service key set)
 npm run build
+npx tsx scripts/ml/train.ts      # retrain the AI prototype (deterministic) -> model.json
+npx tsx scripts/ml/evaluate.ts   # rules before / after / AI on synthetic test + shifted -> public/ml-eval.json
 ```
 
 ## Demo story (under 3 minutes)
@@ -53,6 +58,10 @@ npm run build
 - `audit_log` is append-only: update, delete and truncate are revoked from every role.
 - Reviewers see only `awaiting_review` items through `reviewer_queue()`, with a masked destination, amount, age band, level and reasons. They have no access to the transactions table.
 - Money is integer satang with `CHECK (available >= 0 AND held >= 0)`. Each transfer has an idempotency key that is unique per sender.
+
+## AI prototype (shadow mode)
+
+AI ต้นแบบฝึกด้วยข้อมูลสังเคราะห์ ทำงานแบบ shadow mode ธนาคารต้องฝึกซ้ำด้วยข้อมูลของตัวเองก่อนใช้จริง. After the rules decide and `apply_decision` commits, `score-transfer` stores a probability and its top factors in `ai_scores` (service role only; replays are not stored again; any AI error is logged and ignored). Reviewers see it in the queue and the dashboard; senders never do. It never changes a level, status or money.
 
 ## Honest limits
 

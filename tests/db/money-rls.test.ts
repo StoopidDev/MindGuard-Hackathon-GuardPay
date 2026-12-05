@@ -204,6 +204,27 @@ describe('RLS / security', () => {
     expect(await balances(db, a15)).toEqual({ available: 500000, held: 0 })
   })
 
+  it('ai_scores: service role writes, users cannot read or write, reviewer reads via function, demo_reset clears', async () => {
+    const tx = await apply(db, USERS.u15, a15, R.high, 1000, 'key-00000020', 'high', 75)
+    await as(db, 'service_role', null,
+      `insert into public.ai_scores(tx_id, model_version, probability, top_factors) values ($1, 'test', 0.9, '[]')`, [tx.id])
+    await expect(as(db, 'authenticated', USERS.u15, 'select * from public.ai_scores')).rejects.toThrow(/permission denied/)
+    await expect(as(db, 'anon', null, 'select * from public.ai_scores')).rejects.toThrow(/permission denied/)
+    await expect(as(db, 'authenticated', USERS.u15,
+      `insert into public.ai_scores(tx_id, model_version, probability) values ($1, 'x', 0.1)`, [tx.id])).rejects.toThrow(/permission denied/)
+    await expect(as(db, 'authenticated', USERS.u15, 'select * from public.reviewer_ai_scores()')).rejects.toThrow(/forbidden/)
+    await expect(as(db, 'anon', null, 'select * from public.reviewer_ai_scores()')).rejects.toThrow(/permission denied/)
+    const rows = await as(db, 'authenticated', USERS.reviewer, 'select * from public.reviewer_ai_scores()')
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({ tx_id: tx.id, level: 'high', status: 'awaiting_review' })
+    expect(rows[0].recipient_masked).toMatch(/^xxx-/)
+    // Shadow mode: the score changed nothing on the transaction.
+    const t = await db.query<{ level: string; status: string }>('select level, status from public.transactions where id = $1', [tx.id])
+    expect(t.rows[0]).toEqual({ level: 'high', status: 'awaiting_review' })
+    await as(db, 'authenticated', USERS.u15, 'select public.demo_reset()')
+    expect((await db.query('select * from public.ai_scores')).rows).toHaveLength(0)
+  })
+
   it('demo_reset restores balances and clock', async () => {
     await apply(db, USERS.u15, a15, R.friend, 1000, 'key-00000017', 'low')
     await advance(60)

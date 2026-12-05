@@ -5,6 +5,9 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { RULES, scoreTransfer, type RecipientProfile } from '../_shared/score.ts'
 import { validateScoreRequest } from '../_shared/validate.ts'
+import { recordShadowScore } from '../_shared/shadow.ts'
+import type { Model } from '../_shared/model.ts'
+import modelJson from '../_shared/model.json' with { type: 'json' }
 
 const ALLOWED_ORIGINS = (Deno.env.get('ALLOWED_ORIGINS') ?? '*').split(',').map((s) => s.trim())
 
@@ -86,6 +89,14 @@ Deno.serve(async (req) => {
   // A replayed idempotency key returns the original decision, not a fresh score.
   const level = tx.level as keyof typeof NEXT_ACTION
   const replayed = tx.replayed === true
+
+  // 5. AI prototype, SHADOW MODE: recorded for reviewers only, after the decision is already applied.
+  //    It cannot change the level, status or money, is not in the response, and never fails the transfer.
+  await recordShadowScore({
+    model: modelJson as unknown as Model, txId: tx.id, replayed, profile: ctx.profile as RecipientProfile | null,
+    insert: async (row) => await admin.from('ai_scores').insert(row),
+    log: (m) => console.error(m, requestId),
+  })
   const reasons: string[] = replayed ? (tx.reason_codes as string[]).filter((r) => level !== 'low') : result.reasons
   return json(req, 200, {
     level,

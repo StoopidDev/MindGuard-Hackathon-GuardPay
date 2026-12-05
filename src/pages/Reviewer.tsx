@@ -3,6 +3,7 @@ import { errorText, supabase } from '../lib/supabase'
 import { baht, countdown, demoTime } from '../lib/format'
 import { useClock } from '../lib/clock'
 import { REASON_TEXT, type ReasonCode } from '../risk/score'
+import { AiShadow, type AiRow } from '../components/AiShadow'
 
 interface Item {
   id: string; recipient_masked: string; amount: number; age_band: string; level: string; score: number
@@ -12,6 +13,7 @@ interface Item {
 export function Reviewer() {
   const { now, version, bump } = useClock()
   const [items, setItems] = useState<Item[]>([])
+  const [ai, setAi] = useState<Map<string, AiRow>>(new Map())
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
 
@@ -19,6 +21,9 @@ export function Reviewer() {
     const { data, error } = await supabase.rpc('reviewer_queue')
     if (error) setErr(errorText(error.message))
     setItems((data ?? []) as Item[])
+    // Shadow-mode AI score. If it cannot load, the queue still works without it.
+    const a = await supabase.rpc('reviewer_ai_scores')
+    setAi(new Map(((a.data ?? []) as AiRow[]).map((r) => [r.tx_id, r])))
   }, [])
   useEffect(() => { void load() }, [load, version])
 
@@ -52,6 +57,7 @@ export function Reviewer() {
                 <ul className="reasons">
                   {it.reason_codes.filter((r) => r in REASON_TEXT).map((r) => <li key={r}>{REASON_TEXT[r as ReasonCode]}</li>)}
                 </ul>
+                {ai.get(it.id) && <AiShadow s={ai.get(it.id)!} />}
                 <div className="queue-foot">
                   <span className="small muted">เข้าคิว {demoTime(it.demo_created_at)} · เหลือ {countdown(new Date(it.decision_deadline).getTime() - now)}</span>
                   <div className="row">
