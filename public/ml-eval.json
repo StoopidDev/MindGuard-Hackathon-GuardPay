@@ -1,0 +1,333 @@
+{
+  "generated_at": "2026-12-05T14:55:03.464Z",
+  "model_version": "lr-synth-2026-12-05",
+  "threshold": 0.16,
+  "splits": {
+    "train": {
+      "seed": 1001,
+      "n": 20000
+    },
+    "validation": {
+      "seed": 2002,
+      "n": 5000
+    },
+    "test": {
+      "seed": 3003,
+      "n": 10000
+    },
+    "shifted": {
+      "seed": 4004,
+      "n": 10000
+    }
+  },
+  "note": "ข้อมูลสังเคราะห์ที่ทีมสร้างเอง (scripts/ml/generate.ts) ไม่ได้แสดงความแม่นยำในโลกจริง AI ทำงานแบบ shadow mode ไม่มีผลต่อการตัดสิน",
+  "results": {
+    "test": {
+      "rules_before": {
+        "precision": 0.544,
+        "recall": 0.755,
+        "false_positive_rate": 0.157,
+        "confusion": {
+          "tp": 1500,
+          "fp": 1259,
+          "tn": 6754,
+          "fn": 487
+        },
+        "flagged_rate_by_kind": {
+          "legit_typical": {
+            "n": 5549,
+            "flagged": 27,
+            "rate": 0.005
+          },
+          "legit_new_shop": {
+            "n": 784,
+            "flagged": 278,
+            "rate": 0.355
+          },
+          "risky_hidden_mule": {
+            "n": 579,
+            "flagged": 142,
+            "rate": 0.245
+          },
+          "risky_mule": {
+            "n": 1028,
+            "flagged": 982,
+            "rate": 0.955
+          },
+          "legit_busy_fast_out": {
+            "n": 591,
+            "flagged": 408,
+            "rate": 0.69
+          },
+          "legit_club": {
+            "n": 593,
+            "flagged": 527,
+            "rate": 0.889
+          },
+          "risky_collector": {
+            "n": 380,
+            "flagged": 376,
+            "rate": 0.989
+          },
+          "legit_night_friend": {
+            "n": 496,
+            "flagged": 19,
+            "rate": 0.038
+          }
+        }
+      },
+      "rules_after": {
+        "precision": 0.734,
+        "recall": 0.608,
+        "false_positive_rate": 0.055,
+        "confusion": {
+          "tp": 1209,
+          "fp": 439,
+          "tn": 7574,
+          "fn": 778
+        },
+        "flagged_rate_by_kind": {
+          "legit_typical": {
+            "n": 5549,
+            "flagged": 0,
+            "rate": 0
+          },
+          "legit_new_shop": {
+            "n": 784,
+            "flagged": 259,
+            "rate": 0.33
+          },
+          "risky_hidden_mule": {
+            "n": 579,
+            "flagged": 48,
+            "rate": 0.083
+          },
+          "risky_mule": {
+            "n": 1028,
+            "flagged": 907,
+            "rate": 0.882
+          },
+          "legit_busy_fast_out": {
+            "n": 591,
+            "flagged": 159,
+            "rate": 0.269
+          },
+          "legit_club": {
+            "n": 593,
+            "flagged": 4,
+            "rate": 0.007
+          },
+          "risky_collector": {
+            "n": 380,
+            "flagged": 254,
+            "rate": 0.668
+          },
+          "legit_night_friend": {
+            "n": 496,
+            "flagged": 17,
+            "rate": 0.034
+          }
+        }
+      },
+      "ai": {
+        "precision": 0.829,
+        "recall": 0.973,
+        "false_positive_rate": 0.05,
+        "confusion": {
+          "tp": 1934,
+          "fp": 398,
+          "tn": 7615,
+          "fn": 53
+        },
+        "flagged_rate_by_kind": {
+          "legit_typical": {
+            "n": 5549,
+            "flagged": 4,
+            "rate": 0.001
+          },
+          "legit_new_shop": {
+            "n": 784,
+            "flagged": 95,
+            "rate": 0.121
+          },
+          "risky_hidden_mule": {
+            "n": 579,
+            "flagged": 526,
+            "rate": 0.908
+          },
+          "risky_mule": {
+            "n": 1028,
+            "flagged": 1028,
+            "rate": 1
+          },
+          "legit_busy_fast_out": {
+            "n": 591,
+            "flagged": 208,
+            "rate": 0.352
+          },
+          "legit_club": {
+            "n": 593,
+            "flagged": 0,
+            "rate": 0
+          },
+          "risky_collector": {
+            "n": 380,
+            "flagged": 380,
+            "rate": 1
+          },
+          "legit_night_friend": {
+            "n": 496,
+            "flagged": 91,
+            "rate": 0.183
+          }
+        }
+      }
+    },
+    "shifted": {
+      "rules_before": {
+        "precision": 0.397,
+        "recall": 0.505,
+        "false_positive_rate": 0.326,
+        "confusion": {
+          "tp": 1507,
+          "fp": 2286,
+          "tn": 4730,
+          "fn": 1477
+        },
+        "flagged_rate_by_kind": {
+          "risky_hidden_mule": {
+            "n": 1643,
+            "flagged": 304,
+            "rate": 0.185
+          },
+          "legit_busy_fast_out": {
+            "n": 967,
+            "flagged": 750,
+            "rate": 0.776
+          },
+          "risky_mule": {
+            "n": 787,
+            "flagged": 665,
+            "rate": 0.845
+          },
+          "legit_typical": {
+            "n": 4045,
+            "flagged": 58,
+            "rate": 0.014
+          },
+          "legit_club": {
+            "n": 999,
+            "flagged": 951,
+            "rate": 0.952
+          },
+          "legit_new_shop": {
+            "n": 1005,
+            "flagged": 527,
+            "rate": 0.524
+          },
+          "risky_collector": {
+            "n": 554,
+            "flagged": 538,
+            "rate": 0.971
+          }
+        }
+      },
+      "rules_after": {
+        "precision": 0.379,
+        "recall": 0.164,
+        "false_positive_rate": 0.114,
+        "confusion": {
+          "tp": 489,
+          "fp": 802,
+          "tn": 6214,
+          "fn": 2495
+        },
+        "flagged_rate_by_kind": {
+          "risky_hidden_mule": {
+            "n": 1643,
+            "flagged": 38,
+            "rate": 0.023
+          },
+          "legit_busy_fast_out": {
+            "n": 967,
+            "flagged": 294,
+            "rate": 0.304
+          },
+          "risky_mule": {
+            "n": 787,
+            "flagged": 312,
+            "rate": 0.396
+          },
+          "legit_typical": {
+            "n": 4045,
+            "flagged": 0,
+            "rate": 0
+          },
+          "legit_club": {
+            "n": 999,
+            "flagged": 14,
+            "rate": 0.014
+          },
+          "legit_new_shop": {
+            "n": 1005,
+            "flagged": 494,
+            "rate": 0.492
+          },
+          "risky_collector": {
+            "n": 554,
+            "flagged": 139,
+            "rate": 0.251
+          }
+        }
+      },
+      "ai": {
+        "precision": 0.813,
+        "recall": 0.663,
+        "false_positive_rate": 0.065,
+        "confusion": {
+          "tp": 1978,
+          "fp": 454,
+          "tn": 6562,
+          "fn": 1006
+        },
+        "flagged_rate_by_kind": {
+          "risky_hidden_mule": {
+            "n": 1643,
+            "flagged": 666,
+            "rate": 0.405
+          },
+          "legit_busy_fast_out": {
+            "n": 967,
+            "flagged": 311,
+            "rate": 0.322
+          },
+          "risky_mule": {
+            "n": 787,
+            "flagged": 781,
+            "rate": 0.992
+          },
+          "legit_typical": {
+            "n": 4045,
+            "flagged": 6,
+            "rate": 0.001
+          },
+          "legit_club": {
+            "n": 999,
+            "flagged": 2,
+            "rate": 0.002
+          },
+          "legit_new_shop": {
+            "n": 1005,
+            "flagged": 135,
+            "rate": 0.134
+          },
+          "risky_collector": {
+            "n": 554,
+            "flagged": 531,
+            "rate": 0.958
+          }
+        }
+      }
+    }
+  }
+}

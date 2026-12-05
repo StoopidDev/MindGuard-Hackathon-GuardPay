@@ -1,0 +1,40 @@
+{
+  "version": "lr-synth-2026-12-05",
+  "features": [
+    "account_age_days",
+    "youth_senders_24h",
+    "unique_senders_24h",
+    "round_night_ratio",
+    "median_minutes_to_move_out"
+  ],
+  "transform": {
+    "account_age_days": "log1p",
+    "youth_senders_24h": "log1p",
+    "unique_senders_24h": "log1p",
+    "round_night_ratio": "identity",
+    "median_minutes_to_move_out": "log1p"
+  },
+  "mean": [
+    5.628571,
+    0.995025,
+    1.868131,
+    0.269789,
+    5.86368
+  ],
+  "std": [
+    1.712741,
+    1.087385,
+    0.984825,
+    0.223942,
+    2.494643
+  ],
+  "weights": [
+    -1.194769,
+    1.596014,
+    -1.793316,
+    1.333637,
+    -3.691573
+  ],
+  "bias": -4.805146,
+  "threshold": 0.16
+}
