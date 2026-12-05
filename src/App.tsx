@@ -26,14 +26,17 @@ export default function App() {
     return () => data.subscription.unsubscribe()
   }, [])
 
+  // Keyed on the user, not the session object: Supabase emits a new session when the window is refocused or the
+  // token refreshes, and that must not throw the viewer back to the first tab.
+  const userId = session?.user.id
   useEffect(() => {
-    if (!session) { setProfile(null); return }
-    supabase.from('profiles').select('*').eq('id', session.user.id).maybeSingle()
+    if (!userId) { setProfile(null); return }
+    supabase.from('profiles').select('*').eq('id', userId).maybeSingle()
       .then(({ data }) => {
         setProfile(data as Profile | null)
         setTab(data?.role === 'reviewer' ? 'review' : 'home')
       })
-  }, [session])
+  }, [userId])
 
   const tabs: [Tab, string][] = profile?.role === 'reviewer'
     ? [['review', 'คิวตรวจ'], ['dashboard', 'แดชบอร์ด'], ['message', 'ตรวจข้อความชวน'], ['howto', 'นำไปใช้จริงอย่างไร'], ['limits', 'ข้อจำกัด']]
