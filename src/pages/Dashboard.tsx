@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { errorText, supabase, type Level, type Status } from '../lib/supabase'
-import { baht, demoTime, LEVEL_TEXT, REASON_SHORT, STATUS_TEXT } from '../lib/format'
+import { ageLabel, baht, demoTime, LEVEL_TEXT, REASON_SHORT, STATUS_TEXT } from '../lib/format'
 import { LevelChart } from '../components/LevelChart'
 import type { ReasonCode } from '../risk/score'
 import { useClock } from '../lib/clock'
@@ -150,7 +150,7 @@ export function Dashboard() {
                   <td>{demoTime(r.demo_created_at)}</td>
                   <td><code>{r.recipient_masked}</code></td>
                   <td className="num">{baht(r.amount)}</td>
-                  <td>{r.age_band}</td>
+                  <td>{ageLabel(r.age_band)}</td>
                   <td className="num">{r.score}</td>
                   <td className="small">{r.reason_codes.map((c) => REASON_SHORT[c as ReasonCode] ?? c).join(', ') || '—'}</td>
                   <td><span className={`badge lv-${r.level}`}>{LEVEL_TEXT[r.level]}</span></td>

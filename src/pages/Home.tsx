@@ -102,7 +102,7 @@ export function Home({ profile }: { profile: Profile }) {
   const sheetTx = txs.find((t) => t.id === sheetId) ?? null
   const waiting = txs.filter((t) => PENDING.has(t.status))
   const history = txs.filter((t) => !PENDING.has(t.status))
-  const protectedUser = profile.age_band === '15-17'
+  const youth = profile.age_band === '15-17'
 
   function destination(a: { id: string; name: string; masked_no: string }) {
     return (
@@ -157,11 +157,11 @@ export function Home({ profile }: { profile: Profile }) {
           <span>ยอดที่ธนาคารกันไว้ (ยังไม่ส่ง): <strong>฿ {main ? baht(main.held) : '—'}</strong></span>
           {own.map((a) => <span key={a.id}>{a.name}: ฿ {baht(a.available)}</span>)}
         </div>
-        <div className={protectedUser ? 'pill on' : 'pill off'}>
-          <Icon name={protectedUser ? 'shieldOn' : 'shieldOff'} size={18} />
-          <span>{protectedUser
-            ? 'การป้องกัน GuardPay เปิดอยู่ (ช่วงอายุ 15-17 ปิดเองไม่ได้)'
-            : 'กลุ่มควบคุม 18+: ไม่ผ่านการตรวจ GuardPay ยกเว้นปลายทางที่ติดรายชื่อทางการ'}</span>
+        <div className="pill on">
+          <Icon name="shieldOn" size={18} />
+          <span>การป้องกัน GuardPay เปิดอยู่ {youth
+            ? '(ช่วงอายุ 13-17 ปิดเองไม่ได้)'
+            : '(18+: ระดับกลางยืนยันโอนได้ทันที)'}</span>
         </div>
       </section>
 

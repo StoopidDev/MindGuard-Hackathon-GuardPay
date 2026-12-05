@@ -288,6 +288,27 @@ input[aria-invalid='true'] { border-color: var(--high); }
   .flow-step:not(:last-child)::after { content: '↓'; right: auto; left: 50%; top: auto; bottom: -24px; transform: none; }
 }
 
+/* screening picture and case stories. No orange here: it is reserved for the medium level. */
+.choices { border: 0; padding: 0; margin: 0 0 12px; min-width: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.choices legend { padding: 0; margin-bottom: 6px; font-weight: 500; }
+.dots { display: block; width: 100%; height: auto; margin: 8px 0 12px; }
+.dot-caught { fill: var(--brand-text); }
+.dot-missed { fill: none; stroke: var(--high); stroke-width: 2; }
+.dot-false { fill: var(--text); }
+.dot-passed { fill: var(--border); }
+.prose .dot-legend { list-style: none; padding: 0; display: grid; gap: 4px; }
+.dot-legend li { display: flex; gap: 8px; align-items: center; margin: 0; }
+.dot-legend svg { flex: none; }
+.dot-legend strong { margin-left: auto; font-variant-numeric: tabular-nums; }
+.screening .metrics { margin: 12px 0 16px; }
+.prose .stories { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px; }
+.story { border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin: 0; }
+.story h3 { font-size: 1rem; }
+@media (max-width: 560px) {
+  .screening .table { font-size: 0.8rem; }
+  .screening .table th, .screening .table td { padding: 6px 3px; white-space: normal; }
+}
+
 /* message checker */
 textarea { width: 100%; font: inherit; padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); }
 .verdict { border-radius: 10px; padding: 10px 12px; margin: 10px 0; }

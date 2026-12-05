@@ -77,7 +77,7 @@ Deno.serve(async (req) => {
     p_actor: actor, p_sender: input.sender_account_id, p_recipient: input.recipient_account_id,
     p_amount: input.amount, p_key: input.idempotency_key, p_age_band: input.age_band,
     p_level: result.level, p_score: result.score, p_reasons: [...result.reasons, ...result.logOnly],
-    p_latency_ms: latencyMs, p_hold_minutes: RULES.holdMinutes, p_reconfirm_minutes: RULES.reconfirmMinutes,
+    p_latency_ms: latencyMs, p_hold_minutes: result.holdMinutes ?? RULES.holdMinutes, p_reconfirm_minutes: RULES.reconfirmMinutes,
     p_review_minutes: RULES.reviewMinutes,
   })
   if (txErr) {
@@ -97,13 +97,15 @@ Deno.serve(async (req) => {
     insert: async (row) => await admin.from('ai_scores').insert(row),
     log: (m) => console.error(m, requestId),
   })
+  // 18+ at medium has no cooling-off: the held funds can be confirmed or cancelled right away.
+  const adultMedium = level === 'medium' && input.age_band === '18+'
   const reasons: string[] = replayed ? (tx.reason_codes as string[]).filter((r) => level !== 'low') : result.reasons
   return json(req, 200, {
     level,
     score: tx.score,
     reasons,
-    next_action: NEXT_ACTION[level],
-    ...(level === 'medium' ? { hold_minutes: RULES.holdMinutes } : {}),
+    next_action: adultMedium ? 'confirm' : NEXT_ACTION[level],
+    ...(level === 'medium' ? { hold_minutes: adultMedium ? RULES.adultHoldMinutes : RULES.holdMinutes } : {}),
     request_id: requestId,
     replayed,
     transaction: {

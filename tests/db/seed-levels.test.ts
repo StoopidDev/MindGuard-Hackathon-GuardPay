@@ -14,7 +14,7 @@ async function transfer(uid: string, ageBand: '15-17' | '18+', recipient: string
   const [{ t }] = await as<{ t: any }>(db, 'service_role', null,
     'select public.apply_decision($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) as t',
     [uid, sender, recipient, amount, key, ageBand, r.level, r.score, [...r.reasons, ...r.logOnly], 1,
-     RULES.holdMinutes, RULES.reconfirmMinutes, RULES.reviewMinutes])
+     r.holdMinutes ?? RULES.holdMinutes, RULES.reconfirmMinutes, RULES.reviewMinutes])
   return { level: r.level, status: t.status as string }
 }
 
@@ -30,8 +30,16 @@ describe('each seed account gets the expected level', () => {
     expect(await transfer(USERS.u17, '15-17', acc, 20000, `seed-${acc.slice(-4)}-17`)).toEqual({ level, status })
   })
 
-  it('18+ control: high-signal destination completes, official list blocked', async () => {
-    expect(await transfer(USERS.u19, '18+', R.high, 20000, 'seed-ctrl-high')).toEqual({ level: 'low', status: 'completed' })
+  it('18+ medium: no cooling-off, can be confirmed straight away', async () => {
+    expect((await transfer(USERS.u19, '18+', R.medium, 20000, 'seed-adult-medium')).level).toBe('medium')
+    const { rows: [{ id }] } = await db.query<{ id: string }>(
+      "select id from public.transactions where idempotency_key = 'seed-adult-medium'")
+    const [{ t }] = await as<{ t: any }>(db, 'authenticated', USERS.u19, 'select public.confirm_transfer($1) as t', [id])
+    expect(t.status).toBe('completed')
+  })
+
+  it('18+: high goes to staff review, official list blocked', async () => {
+    expect(await transfer(USERS.u19, '18+', R.high, 20000, 'seed-ctrl-high')).toEqual({ level: 'high', status: 'awaiting_review' })
     expect(await transfer(USERS.u19, '18+', R.listed, 20000, 'seed-ctrl-list')).toEqual({ level: 'blocked', status: 'blocked' })
   })
 

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { errorText, supabase } from '../lib/supabase'
-import { baht, countdown, demoTime } from '../lib/format'
+import { ageLabel, baht, countdown, demoTime } from '../lib/format'
 import { useClock } from '../lib/clock'
 import { REASON_TEXT, type ReasonCode } from '../risk/score'
 import { AiShadow, type AiRow } from '../components/AiShadow'
@@ -51,7 +51,7 @@ export function Reviewer() {
                 <div className="queue-head">
                   <code>{it.recipient_masked}</code>
                   <strong>฿ {baht(it.amount)}</strong>
-                  <span className="badge">ช่วงอายุ {it.age_band}</span>
+                  <span className="badge">ช่วงอายุ {ageLabel(it.age_band)}</span>
                   <span className={`badge lv-${it.level}`}>คะแนน {it.score}/100</span>
                 </div>
                 <ul className="reasons">

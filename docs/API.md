@@ -42,14 +42,14 @@ Any other field (e.g. `name`, `birth_date`, `phone`) is rejected with `400 unexp
 }
 ```
 
-| level | next_action | what happens (age band 15-17) |
+| level | next_action | what happens |
 |---|---|---|
 | `low` | `complete` | sent now |
 | `medium` | `cooling_off` | funds held 60 min, then the user must reconfirm within 1 h, otherwise `expired`; cancel any time |
 | `high` | `staff_review` | funds held, sent to bank staff; approve → user reconfirms within 1 h; reject → `cancelled`; no decision in 24 h → `expired` |
 | `blocked` | `blocked` | destination on the official list; never sent |
 
-Age band `18+` is the control group: no scoring, always `complete` unless the destination is on the official list.
+Both age bands are scored with the same rules. One difference: for `18+`, `medium` returns `next_action: "confirm"` with `hold_minutes: 0`; the funds are held and the user may confirm or cancel straight away (no decision within 1 h → `expired`).
 
 `score` is 0-100 (independent signal groups found / 4 × 100; `youth_fan_in` and `many_senders` overlap and count as one group). It is **not** proof that an account is a gambling account, and `low` does not mean "safe".
 

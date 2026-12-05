@@ -64,13 +64,17 @@ describe('rule scenarios (age band 15-17)', () => {
   })
 })
 
-describe('control group (18+)', () => {
-  it('destination with 3 signals -> complete', () => {
-    const r = youth({ youth_senders_24h: 6, median_minutes_to_move_out: 4, account_age_days: 2 }, { ageBand: '18+' })
-    expect(r).toMatchObject({ level: 'low', nextAction: 'complete', signalCount: 0 })
+describe('age band 18+', () => {
+  const adult = (profile: Partial<RecipientProfile>) => youth(profile, { ageBand: '18+' })
+  it('medium -> warned, may confirm at once', () => {
+    expect(adult({ youth_senders_24h: 6, median_minutes_to_move_out: 4 }))
+      .toMatchObject({ level: 'medium', nextAction: 'confirm', holdMinutes: 0 })
   })
-  it('destination on official list -> blocked', () => {
-    expect(youth({ on_official_list: true }, { ageBand: '18+' }).level).toBe('blocked')
+  it('low, high and official list behave as for the younger band', () => {
+    expect(adult({})).toMatchObject({ level: 'low', nextAction: 'complete' })
+    expect(adult({ youth_senders_24h: 6, median_minutes_to_move_out: 4, account_age_days: 2 }))
+      .toMatchObject({ level: 'high', nextAction: 'staff_review' })
+    expect(adult({ on_official_list: true }).level).toBe('blocked')
   })
 })
 

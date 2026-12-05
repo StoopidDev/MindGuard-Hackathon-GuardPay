@@ -40,6 +40,8 @@ export function ResultSheet({ tx, recipientName, now, onClose, onChoice, onConfi
   const deadline = tx.status === 'held' ? tx.hold_until : tx.decision_deadline
   const left = deadline ? new Date(deadline).getTime() - now : 0
   const guardpay = tx.warning_variant === 'guardpay'
+  // 18+ at medium is only warned: no cooling-off, confirm or cancel straight away.
+  const noWait = tx.level === 'medium' && tx.age_band === '18+'
 
   let tone = 'ok', title = '', body: React.ReactNode = null
   if (tx.status === 'blocked') {
@@ -56,18 +58,21 @@ export function ResultSheet({ tx, recipientName, now, onClose, onChoice, onConfi
     body = <p>ไม่มีการส่งเงิน ยอดที่กันไว้กลับเข้าบัญชีของคุณแล้ว</p>
   } else if (tx.status === 'completed' && tx.level !== 'low') {
     title = STATUS_TEXT[tx.status]
-    body = <p>ส่งคำสั่งโอนแล้วหลังจากคุณยืนยันอีกครั้ง</p>
+    body = <p>ส่งคำสั่งโอนแล้วหลังจากคุณยืนยัน</p>
   } else if (tx.level === 'low') {
     title = tx.status === 'completed' ? 'โอนสำเร็จ' : STATUS_TEXT[tx.status]
     body = <p>ไม่พบสัญญาณที่ต้องพักรายการ ซึ่งไม่ได้แปลว่าปลายทางปลอดภัยแน่นอน</p>
   } else if (guardpay) {
     tone = tx.level === 'high' ? 'high' : 'medium'
-    title = 'พักรายการเพื่อตรวจสอบ'
+    title = noWait ? 'ตรวจสอบก่อนโอน' : 'พักรายการเพื่อตรวจสอบ'
     body = (
       <>
         <p>เราพบสัญญาณความเสี่ยงที่บัญชีปลายทาง ({reasons.length} ข้อ):</p>
         <ul className="reasons">{reasons.map((r) => <li key={r}>{REASON_TEXT[r]}</li>)}</ul>
-        {tx.level === 'medium' ? (
+        {noWait ? (
+          <p>ธนาคาร<strong>ยังไม่ส่งคำสั่งโอน</strong> คุณเลือกได้ว่าจะยืนยันโอนตอนนี้หรือยกเลิก
+             ถ้าไม่เลือกภายใน {RULES.reconfirmMinutes} นาที รายการจะยกเลิกและคืนยอดอัตโนมัติ</p>
+        ) : tx.level === 'medium' ? (
           <p>ธนาคาร<strong>ยังไม่ส่งคำสั่งโอน</strong> เงินยังอยู่ในบัญชีของคุณ ระบบกันยอดไว้ {RULES.holdMinutes} นาทีเพื่อให้มีเวลาทบทวน
              จากนั้นต้องกดยืนยันอีกครั้งภายใน {RULES.reconfirmMinutes / 60} ชม. ไม่ยืนยัน = ยกเลิกและคืนยอด คุณยกเลิกได้ตลอด แต่เร่งเวลาไม่ได้</p>
         ) : (
@@ -79,7 +84,7 @@ export function ResultSheet({ tx, recipientName, now, onClose, onChoice, onConfi
   } else {
     tone = tx.level === 'high' ? 'high' : 'medium'
     title = 'รายการนี้อาจมีความเสี่ยง โปรดตรวจสอบก่อนโอน'
-    body = <p className="muted small">ระบบพักรายการไว้จนถึงเวลาที่แสดง</p>
+    body = <p className="muted small">{noWait ? 'ยืนยันโอนหรือยกเลิกได้ภายในเวลาที่แสดง' : 'ระบบพักรายการไว้จนถึงเวลาที่แสดง'}</p>
   }
 
   return (
@@ -109,11 +114,11 @@ export function ResultSheet({ tx, recipientName, now, onClose, onChoice, onConfi
           {err && <p className="error" role="alert">{err}</p>}
           <button className="btn danger solid" disabled={busy} onClick={() => run(() => onChoice('cancel'))}>ยกเลิกรายการ</button>
           {tx.status === 'awaiting_reconfirm' && (
-            <button className="btn" disabled={busy} onClick={() => run(onConfirm)}>ยืนยันโอนอีกครั้ง</button>
+            <button className="btn" disabled={busy} onClick={() => run(onConfirm)}>{noWait ? 'ยืนยันโอน' : 'ยืนยันโอนอีกครั้ง'}</button>
           )}
           <div className="sheet-secondary">
             <button className="btn ghost" disabled={busy} onClick={() => run(() => onChoice('delay'))}>ปิดไว้ก่อน ตัดสินใจทีหลัง</button>
-            {tx.status !== 'awaiting_reconfirm' && (
+            {tx.status !== 'awaiting_reconfirm' && !noWait && (
               <button className="btn ghost" disabled={busy} onClick={() => run(() => onChoice('continue'))}>รับทราบ รอตามขั้นตอน</button>
             )}
           </div>

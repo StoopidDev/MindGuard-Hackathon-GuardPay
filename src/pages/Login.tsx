@@ -2,9 +2,8 @@ import { useState } from 'react'
 import { DEMO_PASSWORD, demoEmail, supabase, type DemoKey } from '../lib/supabase'
 
 const LOGINS: { key: DemoKey; title: string; sub: string }[] = [
-  { key: 'u15', title: 'ผู้ใช้ อายุ 15', sub: 'กลุ่มเป้าหมาย · เปิดการป้องกัน' },
-  { key: 'u17', title: 'ผู้ใช้ อายุ 17', sub: 'กลุ่มเป้าหมาย · เปิดการป้องกัน' },
-  { key: 'u19', title: 'ผู้ใช้ อายุ 19', sub: 'กลุ่มควบคุม · ไม่ผ่าน GuardPay' },
+  { key: 'u15', title: 'ผู้ใช้ อายุ 13-17', sub: 'ความเสี่ยงกลาง: พักไว้ก่อนยืนยัน' },
+  { key: 'u19', title: 'ผู้ใช้ อายุ 18+', sub: 'ความเสี่ยงกลาง: เตือนแล้วยืนยันได้ทันที' },
   { key: 'reviewer', title: 'เจ้าหน้าที่ธนาคาร', sub: 'ตรวจรายการเสี่ยงสูง · แดชบอร์ด' },
 ]
 

@@ -15,6 +15,8 @@ export const RULES = {
   exemptFloorSatang: 5000,        // 50 baht, aggregated over 24 h to the same destination
   holdMinutes: 60,
   reconfirmMinutes: 60,
+  /** 18+ at medium: warned, but may confirm straight away (no cooling-off). */
+  adultHoldMinutes: 0,
   reviewMinutes: 24 * 60,
   /** youth_fan_in and many_senders both measure "many people pay in" and overlap, so they count as one group. */
   totalGroups: 4,
@@ -24,7 +26,7 @@ export type SignalCode = 'youth_fan_in' | 'fast_outflow' | 'new_account' | 'roun
 export type ReasonCode = SignalCode | 'official_list' | 'own_account_exempt' | 'small_amount_exempt' | 'control_group'
 export type Level = 'low' | 'medium' | 'high' | 'blocked'
 export type AgeBand = '15-17' | '18+'
-export type NextAction = 'complete' | 'cooling_off' | 'staff_review' | 'blocked'
+export type NextAction = 'complete' | 'cooling_off' | 'confirm' | 'staff_review' | 'blocked'
 
 export interface RecipientProfile {
   account_age_days: number
@@ -100,11 +102,8 @@ function result(level: Level, signals: SignalCode[], reasons: ReasonCode[], logO
 
 export function scoreTransfer(input: ScoreInput): ScoreResult {
   const p = input.profile
-  // Official list: blocked for everyone, including the 18+ control group and exempt transfers.
+  // Official list: blocked for everyone, including exempt transfers.
   if (p?.on_official_list) return result('blocked', [], ['official_list'])
-
-  // 18+ is the control group: no GuardPay checks.
-  if (input.ageBand === '18+') return result('low', [], [], ['control_group'])
 
   if (input.sameOwner) return result('low', [], [], ['own_account_exempt'])
 
@@ -115,9 +114,12 @@ export function scoreTransfer(input: ScoreInput): ScoreResult {
   const signals = p ? detectSignals(p) : []
   const level = levelFromCount(countSignalGroups(signals))
   // Below medium (one group, possibly youth_fan_in + many_senders) stays low; reasons go to the log only.
-  return level === 'low'
-    ? result('low', signals, [], signals)
-    : result(level, signals, signals)
+  if (level === 'low') return result('low', signals, [], signals)
+  const r = result(level, signals, signals)
+  // Same signals and levels for every age band. The one difference: at medium, 18+ may confirm at once.
+  return level === 'medium' && input.ageBand === '18+'
+    ? { ...r, nextAction: 'confirm', holdMinutes: RULES.adultHoldMinutes }
+    : r
 }
 
 /** Thai text for reason codes. Never says "safe" or "gambling account". */
@@ -130,5 +132,5 @@ export const REASON_TEXT: Record<ReasonCode, string> = {
   official_list: 'ปลายทางอยู่ในรายชื่อทางการที่ถูกจำกัดการรับเงิน',
   own_account_exempt: 'โอนระหว่างบัญชีของตัวเอง',
   small_amount_exempt: 'ยอดรวม 24 ชม. ต่ำกว่าเกณฑ์ขั้นต่ำ',
-  control_group: 'กลุ่มอายุ 18+ (กลุ่มควบคุม) ไม่ผ่านการตรวจของ GuardPay',
+  control_group: 'รายการเก่าสมัยที่ 18+ ยังเป็นกลุ่มควบคุม',
 }

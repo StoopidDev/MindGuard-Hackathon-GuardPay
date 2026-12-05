@@ -21,7 +21,7 @@ export type Level = 'low' | 'medium' | 'high' | 'blocked'
 export interface Tx {
   id: string; sender_account_id: string; recipient_account_id: string; amount: number; status: Status; level: Level
   score: number; reason_codes: string[]; warning_variant: 'guardpay' | 'generic' | null
-  demo_created_at: string; hold_until: string | null; decision_deadline: string | null
+  demo_created_at: string; hold_until: string | null; decision_deadline: string | null; age_band: '15-17' | '18+'
 }
 
 export interface ScoreResponse {

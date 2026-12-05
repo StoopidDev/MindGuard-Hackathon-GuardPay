@@ -42,12 +42,12 @@ npx tsx scripts/ml/evaluate.ts   # rules before / after / AI on synthetic test +
 
 ## Demo story (under 3 minutes)
 
-1. **อายุ 15** → transfer to "เพื่อนร่วมห้อง" → completes (no signals).
+1. **อายุ 13-17** → transfer to "เพื่อนร่วมห้อง" → completes (no signals).
 2. Transfer to "เติมเครดิตเกม" → **medium**: paused with reasons and a 60-min countdown. Press **+60 นาที**, then confirm or cancel.
 3. Transfer to "งานง่ายรายได้ดี" → **high**: sent to staff review.
 4. Log in as **เจ้าหน้าที่** → approve or reject in the queue, or press **+24 ชม.** to show expiry with funds released.
 5. Transfer to "บัญชีที่ถูกจำกัดการรับเงิน" → **blocked**.
-6. **อายุ 19** (control group) → the high-risk destination completes; the listed one is still blocked.
+6. **อายุ 18+** → transfer to "เติมเครดิตเกม" → **medium**: warned with reasons, may confirm straight away or cancel. High and listed destinations behave as for 13-17.
 7. **แดชบอร์ด** → scored transactions, precision/recall/FPR (synthetic), latency p50/p95, and the warning A/B results (labelled จำลอง).
 
 ## Security model

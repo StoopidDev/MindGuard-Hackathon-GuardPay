@@ -44,7 +44,7 @@ export const REASON_SHORT: Record<ReasonCode, string> = {
   official_list: 'อยู่ในรายชื่อทางการ',
   own_account_exempt: 'ยกเว้น: บัญชีตัวเอง',
   small_amount_exempt: 'ยกเว้น: ยอดต่ำกว่าเกณฑ์',
-  control_group: 'กลุ่มควบคุม 18+',
+  control_group: 'กลุ่มควบคุม (รายการเก่า)',
 }
 
 export const LEVEL_TEXT: Record<Level, string> = {
@@ -53,3 +53,6 @@ export const LEVEL_TEXT: Record<Level, string> = {
   high: 'ระดับสูง',
   blocked: 'ถูกจำกัด',
 }
+
+/** What people see for an age band. The API and database still use the code '15-17' for the under-18 band. */
+export const ageLabel = (band: string) => (band === '15-17' ? '13-17' : band)

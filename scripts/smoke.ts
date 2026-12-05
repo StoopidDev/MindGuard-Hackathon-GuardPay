@@ -55,8 +55,13 @@ for (const [name, acc, level, status] of [
 }
 { const a = await main_(u15); check('balances after: 3 completed, 2 held', a.available === 500000 - 50000 && a.held === 20000, a) }
 
-{ const r = await score(u19, a19.id, HIGH, 10000, {}, '18+'); check('18+ control: high destination completes', r.level === 'low' && r.transaction?.status === 'completed', r) }
-{ const r = await score(u19, a19.id, LISTED, 10000, {}, '18+'); check('18+ control: official list blocked', r.level === 'blocked', r) }
+{
+  const r = await score(u19, a19.id, MEDIUM, 10000, {}, '18+')
+  check('18+ medium: warned, no wait', r.level === 'medium' && r.next_action === 'confirm' && r.hold_minutes === 0, r)
+  const c = await u19.rpc('confirm_transfer', { p_tx: r.transaction?.id })
+  check('18+ medium: confirm straight away completes', c.data?.status === 'completed', c.error ?? c.data)
+}
+{ const r = await score(u19, a19.id, LISTED, 10000, {}, '18+'); check('18+: official list blocked', r.level === 'blocked', r) }
 
 { const r = await score(u15, a15.id, FRIEND, 10000, { birth_date: '2010-01-01' }); check('extra field rejected', r.error === 'unexpected_fields', r) }
 { const r = await score(u15, a17.id, FRIEND, 10000); check("cannot send from another user's account", r.error === 'sender_not_owned', r) }

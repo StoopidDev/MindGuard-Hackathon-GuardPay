@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { configured, supabase, type Profile } from './lib/supabase'
 import { ClockProvider } from './lib/clock'
+import { ageLabel } from './lib/format'
 import { Login } from './pages/Login'
 import { Home } from './pages/Home'
 import { Reviewer } from './pages/Reviewer'
@@ -77,7 +78,7 @@ export default function App() {
             {tabs.map(([k, label]) => (
               <button key={k} className={tab === k ? 'tab active' : 'tab'} onClick={() => setTab(k)}>{label}</button>
             ))}
-            <span className="who muted small">{profile.display_name}{profile.age_band ? ` · ช่วงอายุ ${profile.age_band}` : ''}</span>
+            <span className="who muted small">{profile.age_band ? `ผู้ใช้ทดลอง · ช่วงอายุ ${ageLabel(profile.age_band)}` : profile.display_name}</span>
           </nav>
           <main className="container">
             {tab === 'home' && profile.role === 'user' && <Home profile={profile} />}
