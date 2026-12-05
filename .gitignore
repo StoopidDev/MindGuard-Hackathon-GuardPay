@@ -9,3 +9,4 @@ supabase/.temp
 supabase/.branches
 .claude/
 scripts/typhoon/out
+scripts/ml/out
