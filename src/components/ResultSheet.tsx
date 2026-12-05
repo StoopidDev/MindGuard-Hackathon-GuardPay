@@ -45,7 +45,11 @@ export function ResultSheet({ tx, recipientName, now, onClose, onChoice, onConfi
   if (tx.status === 'blocked') {
     tone = 'blocked'
     title = 'ทำรายการนี้ไม่ได้ ปลายทางถูกจำกัดการรับเงิน'
-    body = <p>ไม่มีการส่งเงิน ยอดเงินของคุณไม่ถูกตัด หากคิดว่าผิดพลาด ติดต่อสายด่วน 1441</p>
+    body = tx.level === 'blocked'
+      ? <p>ไม่มีการส่งเงิน ยอดเงินของคุณไม่ถูกตัด หากคิดว่าผิดพลาด ติดต่อสายด่วน 1441</p>
+      // Held first, then the destination was added to the official list before the user confirmed.
+      : <p>ระหว่างพักรายการ ปลายทางถูกเพิ่มในรายชื่อทางการที่ถูกจำกัดการรับเงิน ไม่มีการส่งเงิน
+           ยอดที่กันไว้กลับเข้าบัญชีของคุณแล้ว หากคิดว่าผิดพลาด ติดต่อสายด่วน 1441</p>
   } else if (tx.status === 'cancelled' || tx.status === 'expired') {
     tone = 'closed'
     title = STATUS_TEXT[tx.status]
