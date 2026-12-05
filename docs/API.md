@@ -64,7 +64,7 @@ Both age bands are scored with the same rules. One difference: for `18+`, `mediu
 | `many_senders` | `unique_senders_24h >= 10` |
 | `official_list` | destination on the official list → `blocked` |
 
-Levels count **independent signal groups**. `youth_fan_in` and `many_senders` both say "many people pay into this account", so together they count as one group; both codes are still returned as reasons when the level is medium or high. 0-1 groups = `low` (its reasons are logged, not shown), 2 = `medium`, 3+ = `high`. Example: `youth_fan_in` + `many_senders` alone = `low`; add `fast_outflow` = `medium`. Own-account transfers and amounts under 50 baht (summed over 24 h to the same destination, so splitting does not bypass) are exempt unless the destination is on the official list.
+Levels count **independent signal groups**. `youth_fan_in` and `many_senders` both say "many people pay into this account", so together they count as one group; both codes are still returned as reasons when the level is medium or high. 0-1 groups = `low` (its reasons are logged, not shown), 2 = `medium`, 3+ = `high`. Example: `youth_fan_in` + `many_senders` alone = `low`; add `fast_outflow` = `medium`. One exception: `new_account` + `many_senders` with nothing else is `low`, because a newly opened shop looks like that (`youth_fan_in` is not covered by the exception). Own-account transfers and amounts under 50 baht (summed over 24 h to the same destination, so splitting does not bypass) are exempt unless the destination is on the official list.
 
 ### Errors
 

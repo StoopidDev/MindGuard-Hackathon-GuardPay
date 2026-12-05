@@ -24,6 +24,16 @@ describe('rule scenarios (age band 15-17)', () => {
   it('new legitimate shop, only new_account -> low', () => {
     expect(youth({ account_age_days: 3 }).level).toBe('low')
   })
+  it('new account with many senders and nothing else looks like a new shop -> low, reasons logged', () => {
+    const r = youth({ account_age_days: 3, unique_senders_24h: 20 })
+    expect(r).toMatchObject({ level: 'low', reasons: [] })
+    expect(r.logOnly).toEqual(['new_account', 'many_senders'])
+  })
+  it('the new-shop exception does not cover many youth senders or any further signal', () => {
+    expect(youth({ account_age_days: 3, unique_senders_24h: 20, youth_senders_24h: 6 }).level).toBe('medium')
+    expect(youth({ account_age_days: 3, unique_senders_24h: 20, median_minutes_to_move_out: 3 }).level).toBe('high')
+    expect(youth({ account_age_days: 3, unique_senders_24h: 20, round_night_ratio: 0.9 }).level).toBe('high')
+  })
   it('2 signals (youth_fan_in + fast_outflow) -> medium, held 60 min', () => {
     const r = youth({ youth_senders_24h: 6, median_minutes_to_move_out: 4 })
     expect(r).toMatchObject({ level: 'medium', nextAction: 'cooling_off', holdMinutes: 60, signalCount: 2, score: 50 })

@@ -23,7 +23,7 @@ Inputs are transformed with `log1p` (age, youth senders, unique senders, minutes
 | median_minutes_to_move_out | -3.692 (faster outflow → higher) |
 | bias | -4.805 |
 
-**Threshold 0.16**, chosen on the validation split only: the highest validation recall whose validation false positive rate is no worse than the current rules' (0.054). The test and shifted splits were not used to pick anything.
+**Threshold 0.16**, chosen on the validation split only: the highest validation recall whose validation false positive rate is no worse than the rules' at training time (0.054, before the new-shop exception). The test and shifted splits were not used to pick anything.
 
 ## Intended use
 
@@ -39,14 +39,14 @@ Inputs are transformed with `log1p` (age, youth senders, unique senders, minutes
 
 ## Results (synthetic data only)
 
-`npx tsx scripts/ml/evaluate.ts` (written to `public/ml-eval.json`). Positive = flagged: rules at medium or high, AI at p ≥ 0.16. "Rules before" is the level from the raw signal count (commit 51c3bce); "rules after" counts `youth_fan_in` + `many_senders` as one group (step 1).
+`npx tsx scripts/ml/evaluate.ts` (written to `public/ml-eval.json`). Positive = flagged: rules at medium or high, AI at p ≥ 0.16. "Rules before" is the level from the raw signal count (commit 51c3bce); "rules after" is the current rules: `youth_fan_in` + `many_senders` count as one group, and `new_account` + `many_senders` with nothing else does not warn (new-shop exception).
 
 **Test** (seed 3003, n = 10,000, 1,987 risky)
 
 | method | precision | recall | FPR | tp / fp / tn / fn |
 |---|---|---|---|---|
 | rules before | 0.544 | 0.755 | 0.157 | 1500 / 1259 / 6754 / 487 |
-| rules after | 0.734 | 0.608 | 0.055 | 1209 / 439 / 7574 / 778 |
+| rules after | 0.801 | 0.607 | 0.037 | 1206 / 300 / 7713 / 781 |
 | AI | 0.829 | 0.973 | 0.050 | 1934 / 398 / 7615 / 53 |
 
 **Shifted** (seed 4004, n = 10,000, 2,984 risky)
@@ -54,7 +54,7 @@ Inputs are transformed with `log1p` (age, youth senders, unique senders, minutes
 | method | precision | recall | FPR | tp / fp / tn / fn |
 |---|---|---|---|---|
 | rules before | 0.397 | 0.505 | 0.326 | 1507 / 2286 / 4730 / 1477 |
-| rules after | 0.379 | 0.164 | 0.114 | 489 / 802 / 6214 / 2495 |
+| rules after | 0.456 | 0.163 | 0.083 | 487 / 581 / 6435 / 2497 |
 | AI | 0.813 | 0.663 | 0.065 | 1978 / 454 / 6562 / 1006 |
 
 Share flagged by type (test): rules before / rules after / AI
@@ -63,21 +63,22 @@ Share flagged by type (test): rules before / rules after / AI
 |---|---|---|---|
 | legit_busy_fast_out | 0.690 | 0.269 | 0.352 |
 | legit_club | 0.889 | 0.007 | 0.000 |
-| legit_new_shop | 0.355 | 0.330 | 0.121 |
+| legit_new_shop | 0.355 | 0.153 | 0.121 |
 | legit_night_friend | 0.038 | 0.034 | **0.183** |
 | legit_typical | 0.005 | 0.000 | 0.001 |
 | risky_collector | 0.989 | 0.668 | 1.000 |
-| risky_hidden_mule | 0.245 | 0.083 | 0.908 |
-| risky_mule | 0.955 | 0.882 | 1.000 |
+| risky_hidden_mule | 0.245 | 0.081 | 0.908 |
+| risky_mule | 0.955 | 0.880 | 1.000 |
 
 ## How to read this honestly
 
 - **The AI wins here largely by construction.** The same team wrote the data generator, the rules and the model. The data is lognormal and the model uses log features, so a linear model fits it very well. This shows the pipeline works, not that the model is accurate on real accounts.
 - **The AI is worse than the rules for honest night-time friends** (18.3% vs 3.4% wrongly flagged on test) and for busy shops that sweep money out fast (35.2% vs 26.9%).
 - **AI recall drops from 0.973 to 0.663 on the shifted split.** When risky accounts change behaviour, the model misses a third of them.
-- **Step 1 (counting `youth_fan_in` + `many_senders` once) costs a lot of recall on this data:** 0.755 → 0.608 on test and 0.505 → 0.164 on shifted, while cutting FPR 0.157 → 0.055 and 0.326 → 0.114. The older `npm run eval` showed only 0.866 → 0.853, because its honest "popular" type is built from exactly those two signals. Which trade-off is right needs real bank data.
+- **Counting `youth_fan_in` + `many_senders` once costs a lot of recall on this data** (before / current rules: 0.755 / 0.607 on test, 0.505 / 0.163 on shifted) while cutting FPR 0.157 / 0.037 and 0.326 / 0.083. Which trade-off is right needs real bank data.
+- **The new-shop exception was chosen after looking at who was wrongly flagged on this synthetic data.** On test it moved FPR from 0.055 to 0.037 and honest new shops from 0.330 to 0.153, with recall 0.608 to 0.607. A new mule account with many adult senders and no other signal now passes.
 - Probabilities are not calibrated to any real base rate.
 
 ## Limitations
 
-Synthetic data only (see [DATA.md](DATA.md)); 5 features, no time or network information; no fairness analysis (the data has no demographic attributes); one model family; threshold tuned to match the rules' false-alarm rate on our own validation data.
+Synthetic data only (see [DATA.md](DATA.md)); 5 features, no time or network information; no fairness analysis (the data has no demographic attributes); one model family; threshold tuned to match the false-alarm rate the rules had at training time, on our own validation data.

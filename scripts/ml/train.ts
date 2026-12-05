@@ -7,7 +7,7 @@
 import { writeFileSync } from 'node:fs'
 import { generate, type Row } from './generate.ts'
 import { FEATURES, predict, rawVector, sigmoid, TRANSFORM, type Model } from '../../supabase/functions/_shared/model.ts'
-import { scoreTransfer } from '../../supabase/functions/_shared/score.ts'
+import { countSignalGroups, detectSignals, scoreTransfer } from '../../supabase/functions/_shared/score.ts'
 
 export const VERSION = 'lr-synth-2026-12-05'
 const EPOCHS = 3000, LR = 0.5, L2 = 1e-3
@@ -40,9 +40,13 @@ const rate = (num: number, den: number) => (den ? num / den : 0)
 export const rulesFlag = (r: Row) => scoreTransfer({ ageBand: '15-17', amountSatang: 50000, recentTotalSatang: 0, sameOwner: false,
                                                      profile: { ...r, on_official_list: false } }).level !== 'low'
 
+/** The rules as they were when the model was trained (no new-shop exception). Only used for the false-alarm budget,
+ *  so a later rule change does not silently move the committed AI threshold. */
+const budgetFlag = (r: Row) => countSignalGroups(detectSignals({ ...r, on_official_list: false })) >= 2
+
 export function chooseThreshold(model: Omit<Model, 'threshold'>, val: Row[]) {
   const neg = val.filter((r) => !r.is_risky), pos = val.filter((r) => r.is_risky)
-  const budget = rate(neg.filter(rulesFlag).length, neg.length)
+  const budget = rate(neg.filter(budgetFlag).length, neg.length)
   const p = (r: Row) => predict({ ...model, threshold: 1 }, r).probability
   const pPos = pos.map(p), pNeg = neg.map(p)
   let best = { threshold: 0.5, recall: -1, fpr: 1 }

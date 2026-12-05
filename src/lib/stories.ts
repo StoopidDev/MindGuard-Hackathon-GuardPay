@@ -32,10 +32,10 @@ export const STORIES: Story[] = [
   },
   {
     id: 'new-shop',
-    title: 'ร้านเปิดใหม่ที่สุจริต (เตือนผิด)',
-    scene: 'นักเรียนอายุ 17 ซื้อเสื้อ 350 บาทจากร้านออนไลน์ที่เพิ่งเปิดบัญชีและกำลังขายดี',
+    title: 'ร้านใหม่ที่เด็กซื้อกันเยอะ (ยังเตือนผิด)',
+    scene: 'นักเรียนอายุ 17 ซื้อเสื้อรุ่น 350 บาทจากร้านที่เพิ่งเปิดบัญชี และเพื่อนในโรงเรียนกำลังซื้อกันเยอะ',
     amountSatang: 35000,
-    profile: { account_age_days: 6, youth_senders_24h: 3, unique_senders_24h: 14,
+    profile: { account_age_days: 6, youth_senders_24h: 8, unique_senders_24h: 14,
                round_night_ratio: 0.1, median_minutes_to_move_out: 600, on_official_list: false },
     lesson: 'ระบบเตือนผิดได้ ผลคือรายการช้าลง ไม่ได้ถูกปฏิเสธ ผู้ใช้ยืนยันโอนต่อได้หลังครบเวลา',
   },

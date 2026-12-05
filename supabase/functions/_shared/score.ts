@@ -79,6 +79,14 @@ export function countSignalGroups(signals: readonly SignalCode[]): number {
   return (fanIn ? 1 : 0) + signals.filter((s) => s !== 'youth_fan_in' && s !== 'many_senders').length
 }
 
+/**
+ * A new account that many people pay into, with no other signal, is what a newly opened shop looks like,
+ * so it does not warn. Many YOUTH senders (youth_fan_in) is a signal of its own here and still warns.
+ */
+export function looksLikeNewShop(signals: readonly SignalCode[]): boolean {
+  return signals.length === 2 && signals.includes('new_account') && signals.includes('many_senders')
+}
+
 export function levelFromCount(n: number): Exclude<Level, 'blocked'> {
   if (n >= RULES.levels.high) return 'high'
   if (n >= RULES.levels.medium) return 'medium'
@@ -112,7 +120,7 @@ export function scoreTransfer(input: ScoreInput): ScoreResult {
   if (aggregated < RULES.exemptFloorSatang) return result('low', [], [], ['small_amount_exempt'])
 
   const signals = p ? detectSignals(p) : []
-  const level = levelFromCount(countSignalGroups(signals))
+  const level = looksLikeNewShop(signals) ? 'low' : levelFromCount(countSignalGroups(signals))
   // Below medium (one group, possibly youth_fan_in + many_senders) stays low; reasons go to the log only.
   if (level === 'low') return result('low', signals, [], signals)
   const r = result(level, signals, signals)
