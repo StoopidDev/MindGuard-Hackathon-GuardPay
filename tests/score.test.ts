@@ -26,8 +26,18 @@ describe('rule scenarios (age band 15-17)', () => {
   })
   it('2 signals (youth_fan_in + fast_outflow) -> medium, held 60 min', () => {
     const r = youth({ youth_senders_24h: 6, median_minutes_to_move_out: 4 })
-    expect(r).toMatchObject({ level: 'medium', nextAction: 'cooling_off', holdMinutes: 60, score: 40 })
+    expect(r).toMatchObject({ level: 'medium', nextAction: 'cooling_off', holdMinutes: 60, signalCount: 2, score: 50 })
     expect(r.reasons).toEqual(['youth_fan_in', 'fast_outflow'])
+  })
+  it('youth_fan_in + many_senders only -> low (overlapping, count as one group), both kept in the log', () => {
+    const r = youth({ youth_senders_24h: 8, unique_senders_24h: 20 })
+    expect(r).toMatchObject({ level: 'low', nextAction: 'complete', signalCount: 1, score: 25, reasons: [] })
+    expect(r.logOnly).toEqual(['youth_fan_in', 'many_senders'])
+  })
+  it('youth_fan_in + many_senders + fast_outflow -> medium, all three shown', () => {
+    const r = youth({ youth_senders_24h: 8, unique_senders_24h: 20, median_minutes_to_move_out: 3 })
+    expect(r).toMatchObject({ level: 'medium', signalCount: 2, score: 50 })
+    expect(r.reasons).toEqual(['youth_fan_in', 'fast_outflow', 'many_senders'])
   })
   it('3+ signals -> high, staff review', () => {
     const r = youth({ youth_senders_24h: 6, median_minutes_to_move_out: 4, account_age_days: 2 })
