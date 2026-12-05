@@ -7,10 +7,12 @@ import { Home } from './pages/Home'
 import { Reviewer } from './pages/Reviewer'
 import { Dashboard } from './pages/Dashboard'
 import { Limits } from './pages/Limits'
+import { HowItWorks } from './pages/HowItWorks'
+import { MessageCheck } from './pages/MessageCheck'
 import { DemoBar } from './components/DemoBar'
 import { ThemeToggle } from './components/ThemeToggle'
 
-type Tab = 'home' | 'review' | 'dashboard' | 'limits'
+type Tab = 'home' | 'review' | 'dashboard' | 'howto' | 'message' | 'limits'
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null)
@@ -34,8 +36,8 @@ export default function App() {
   }, [session])
 
   const tabs: [Tab, string][] = profile?.role === 'reviewer'
-    ? [['review', 'คิวตรวจ'], ['dashboard', 'แดชบอร์ด'], ['limits', 'ข้อจำกัด']]
-    : [['home', 'โอนเงิน'], ['limits', 'ข้อจำกัด']]
+    ? [['review', 'คิวตรวจ'], ['dashboard', 'แดชบอร์ด'], ['message', 'ตรวจข้อความชวน'], ['howto', 'นำไปใช้จริงอย่างไร'], ['limits', 'ข้อจำกัด']]
+    : [['home', 'โอนเงิน'], ['message', 'ตรวจข้อความชวน'], ['howto', 'นำไปใช้จริงอย่างไร'], ['limits', 'ข้อจำกัด']]
 
   return (
     <ClockProvider enabled={Boolean(session)}>
@@ -78,6 +80,8 @@ export default function App() {
             {tab === 'home' && profile.role === 'user' && <Home profile={profile} />}
             {tab === 'review' && profile.role === 'reviewer' && <Reviewer />}
             {tab === 'dashboard' && profile.role === 'reviewer' && <Dashboard />}
+            {tab === 'message' && <MessageCheck />}
+            {tab === 'howto' && <HowItWorks />}
             {tab === 'limits' && <Limits />}
           </main>
           <DemoBar />

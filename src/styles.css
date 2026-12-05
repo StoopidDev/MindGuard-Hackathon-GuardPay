@@ -273,3 +273,27 @@ input[aria-invalid='true'] { border-color: var(--high); }
   .demobar:not(.open) .demobar-actions { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* "นำไปใช้จริงอย่างไร" flow: three boxes with arrows (stacks vertically on narrow screens) */
+.flow { list-style: none; padding: 0; margin: 0 0 1em; display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+.flow-step { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 14px; border: 1px solid var(--border);
+             border-radius: var(--radius); background: var(--surface-2); margin: 0; }
+.flow-step:not(:last-child)::after { content: '→'; position: absolute; right: -22px; top: 50%; transform: translateY(-50%);
+             color: var(--brand-text); font-weight: 700; }
+.stages { padding-left: 0; list-style: none; }
+.stages li { border-left: 3px solid var(--brand-text); padding-left: 12px; margin-bottom: 14px; }
+.stages h3 { font-size: 1rem; margin-bottom: 4px; }
+@media (max-width: 560px) {
+  .flow { grid-template-columns: 1fr; gap: 26px; }
+  .flow-step:not(:last-child)::after { content: '↓'; right: auto; left: 50%; top: auto; bottom: -24px; transform: none; }
+}
+
+/* message checker */
+textarea { width: 100%; font: inherit; padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); }
+.verdict { border-radius: 10px; padding: 10px 12px; margin: 10px 0; }
+.verdict.risk { background: var(--high-soft); }
+.verdict.none { background: var(--surface-2); }
+.verdict mark { background: var(--warn-soft); color: var(--text); padding: 0 2px; border-radius: 3px; }
+.samples { list-style: none; padding: 0; display: grid; gap: 12px; }
+.sample { border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; }
+.sample p { margin: 6px 0; }
