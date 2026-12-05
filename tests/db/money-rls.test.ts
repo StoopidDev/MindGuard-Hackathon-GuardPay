@@ -81,6 +81,31 @@ describe('money', () => {
     expect(await balances(db, a15)).toEqual({ available: 499000, held: 0 })
   })
 
+  it('destination added to the official list during the hold -> confirm blocks, funds return to sender', async () => {
+    const tx = await apply(db, USERS.u15, a15, R.medium, 8000, 'key-00000018', 'medium', 50, ['youth_fan_in', 'fast_outflow'])
+    await advance(60)
+    // The list is updated by the authority while the transfer is held.
+    await db.query('update public.recipient_profiles set on_official_list = true where account_id = $1', [R.medium])
+    const [{ r }] = await as<{ r: any }>(db, 'authenticated', USERS.u15, 'select public.confirm_transfer($1) as r', [tx.id])
+    expect(r.status).toBe('blocked')
+    expect(await balances(db, a15)).toEqual({ available: 500000, held: 0 })
+    expect((await balances(db, R.medium)).available).toBe(0)
+    const audit = await db.query<{ event: string }>('select event from public.audit_log where tx_id = $1 order by id', [tx.id])
+    expect(audit.rows.map((x) => x.event)).toContain('blocked_on_confirm_official_list')
+    // A blocked transaction can no longer be confirmed or cancelled.
+    await expect(as(db, 'authenticated', USERS.u15, 'select public.confirm_transfer($1)', [tx.id])).rejects.toThrow(/invalid_state/)
+  })
+
+  it('high: approved by reviewer, then listed before reconfirm -> blocked, funds returned', async () => {
+    const tx = await apply(db, USERS.u15, a15, R.high, 6000, 'key-00000019', 'high', 75)
+    await as(db, 'authenticated', USERS.reviewer, 'select public.reviewer_decide($1, true)', [tx.id])
+    await db.query('update public.recipient_profiles set on_official_list = true where account_id = $1', [R.high])
+    const [{ r }] = await as<{ r: any }>(db, 'authenticated', USERS.u15, 'select public.confirm_transfer($1) as r', [tx.id])
+    expect(r.status).toBe('blocked')
+    expect(await balances(db, a15)).toEqual({ available: 500000, held: 0 })
+    expect((await balances(db, R.high)).available).toBe(0)
+  })
+
   it('blocked never moves money', async () => {
     const tx = await apply(db, USERS.u15, a15, R.listed, 1000, 'key-00000010', 'blocked', 0, ['official_list'])
     expect(tx.status).toBe('blocked')

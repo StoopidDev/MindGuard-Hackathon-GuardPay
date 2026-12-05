@@ -92,7 +92,10 @@ export function Home({ profile }: { profile: Profile }) {
   async function act(fn: string, tx: Tx) {
     if (acting) return
     setActing(tx.id); setActErr('')
-    setActErr((await call(fn, { p_tx: tx.id })) ?? '')
+    const error = await call(fn, { p_tx: tx.id })
+    setActErr(error ?? '')
+    // Show the outcome of a confirm: it can complete, or be blocked if the destination was listed meanwhile.
+    if (!error && fn === 'confirm_transfer') setSheetId(tx.id)
     setActing(null)
   }
 
