@@ -31,7 +31,7 @@ Any other field (e.g. `name`, `birth_date`, `phone`) is rejected with `400 unexp
 ```json
 {
   "level": "medium",
-  "score": 40,
+  "score": 50,
   "reasons": ["youth_fan_in", "fast_outflow"],
   "next_action": "cooling_off",
   "hold_minutes": 60,
@@ -51,7 +51,7 @@ Any other field (e.g. `name`, `birth_date`, `phone`) is rejected with `400 unexp
 
 Age band `18+` is the control group: no scoring, always `complete` unless the destination is on the official list.
 
-`score` is 0-100 (signals found / 5 × 100). It is **not** proof that an account is a gambling account, and `low` does not mean "safe".
+`score` is 0-100 (independent signal groups found / 4 × 100; `youth_fan_in` and `many_senders` overlap and count as one group). It is **not** proof that an account is a gambling account, and `low` does not mean "safe".
 
 ### Reason codes
 
@@ -64,7 +64,7 @@ Age band `18+` is the control group: no scoring, always `complete` unless the de
 | `many_senders` | `unique_senders_24h >= 10` |
 | `official_list` | destination on the official list → `blocked` |
 
-Levels: 0-1 signals = `low` (a single signal is logged, not shown), 2 = `medium`, 3+ = `high`. Own-account transfers and amounts under 50 baht (summed over 24 h to the same destination, so splitting does not bypass) are exempt unless the destination is on the official list.
+Levels count **independent signal groups**. `youth_fan_in` and `many_senders` both say "many people pay into this account", so together they count as one group; both codes are still returned as reasons when the level is medium or high. 0-1 groups = `low` (its reasons are logged, not shown), 2 = `medium`, 3+ = `high`. Example: `youth_fan_in` + `many_senders` alone = `low`; add `fast_outflow` = `medium`. Own-account transfers and amounts under 50 baht (summed over 24 h to the same destination, so splitting does not bypass) are exempt unless the destination is on the official list.
 
 ### Errors
 

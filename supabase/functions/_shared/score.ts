@@ -10,12 +10,14 @@ export const RULES = {
     roundNightRatio: 0.6,   // round_night_ratio >= 0.6
     manySenders: 10,        // unique_senders_24h >= 10
   },
-  levels: { medium: 2, high: 3 }, // signal counts
+  // Level cut-offs count independent signal groups (see signalGroups), not raw signals.
+  levels: { medium: 2, high: 3 },
   exemptFloorSatang: 5000,        // 50 baht, aggregated over 24 h to the same destination
   holdMinutes: 60,
   reconfirmMinutes: 60,
   reviewMinutes: 24 * 60,
-  totalSignals: 5,
+  /** youth_fan_in and many_senders both measure "many people pay in" and overlap, so they count as one group. */
+  totalGroups: 4,
 } as const
 
 export type SignalCode = 'youth_fan_in' | 'fast_outflow' | 'new_account' | 'round_night' | 'many_senders'
@@ -45,12 +47,14 @@ export interface ScoreInput {
 
 export interface ScoreResult {
   level: Level
+  /** Every raw signal that fired (all can be shown as reasons). */
   signals: SignalCode[]
   /** Codes shown to the user. Signals that do not change the decision are kept in `logOnly`. */
   reasons: ReasonCode[]
   logOnly: ReasonCode[]
+  /** Independent signal groups found (0-4): youth_fan_in and many_senders together count once. Drives the level. */
   signalCount: number
-  /** 0-100 for the dashboard: signals / 5 * 100. */
+  /** 0-100 for the dashboard: signalCount / 4 * 100. */
   score: number
   nextAction: NextAction
   holdMinutes?: number
@@ -67,6 +71,12 @@ export function detectSignals(p: RecipientProfile): SignalCode[] {
   return s
 }
 
+/** Number of independent groups: youth_fan_in and many_senders overlap (both are "many senders"), so count them once. */
+export function countSignalGroups(signals: readonly SignalCode[]): number {
+  const fanIn = signals.includes('youth_fan_in') || signals.includes('many_senders')
+  return (fanIn ? 1 : 0) + signals.filter((s) => s !== 'youth_fan_in' && s !== 'many_senders').length
+}
+
 export function levelFromCount(n: number): Exclude<Level, 'blocked'> {
   if (n >= RULES.levels.high) return 'high'
   if (n >= RULES.levels.medium) return 'medium'
@@ -78,10 +88,11 @@ const ACTION: Record<Level, NextAction> = {
 }
 
 function result(level: Level, signals: SignalCode[], reasons: ReasonCode[], logOnly: ReasonCode[] = []): ScoreResult {
+  const groups = countSignalGroups(signals)
   return {
     level, signals, reasons, logOnly,
-    signalCount: signals.length,
-    score: Math.round((signals.length / RULES.totalSignals) * 100),
+    signalCount: groups,
+    score: Math.round((groups / RULES.totalGroups) * 100),
     nextAction: ACTION[level],
     ...(level === 'medium' ? { holdMinutes: RULES.holdMinutes } : {}),
   }
@@ -102,8 +113,8 @@ export function scoreTransfer(input: ScoreInput): ScoreResult {
   if (aggregated < RULES.exemptFloorSatang) return result('low', [], [], ['small_amount_exempt'])
 
   const signals = p ? detectSignals(p) : []
-  const level = levelFromCount(signals.length)
-  // A single signal stays low and its reason goes to the log only.
+  const level = levelFromCount(countSignalGroups(signals))
+  // Below medium (one group, possibly youth_fan_in + many_senders) stays low; reasons go to the log only.
   return level === 'low'
     ? result('low', signals, [], signals)
     : result(level, signals, signals)
